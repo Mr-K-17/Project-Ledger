@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Ledger — CSE Project Evaluation System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+:root{
+  --navy:#16233F;
+  --navy-deep:#0D1626;
+  --slate:#26385C;
+  --slate-light:#33476f;
+  --gold:#A9792C;
+  --gold-light:#C9A25C;
+  --paper:#F7F5EF;
+  --panel:#FFFFFF;
+  --line:#E1DACB;
+  --line-soft:#EDE8DB;
+  --ink:#1C1F26;
+  --muted:#5E6675;
+  --crimson:#8B2635;
+  --crimson-light:#fbeceb;
+  --green:#2F6B4F;
+  --green-light:#eaf3ee;
+  --radius:7px;
+  --shadow: 0 1px 2px rgba(13,22,38,.06), 0 6px 16px rgba(13,22,38,.07);
+  --font-display: 'Libre Baskerville', Georgia, serif;
+  --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'SFMono-Regular', monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:var(--font-body);
+  background:var(--paper);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--gold-light);color:var(--navy-deep);}
+
+/* ---------- layout ---------- */
+#app{display:grid;grid-template-columns:250px 1fr;min-height:100vh;}
+.sidebar{
+  background:linear-gradient(180deg,var(--navy) 0%, var(--navy-deep) 100%);
+  color:#EDEFF4;
+  padding:26px 18px 18px;
+  position:sticky;top:0;height:100vh;
+  display:flex;flex-direction:column;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:0 4px 22px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:18px;}
+.brand-mark{width:34px;height:34px;flex:none;}
+.brand-text .t1{font-family:var(--font-display);font-size:16.5px;line-height:1.15;letter-spacing:.2px;}
+.brand-text .t2{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold-light);margin-top:2px;}
+nav.navlist{display:flex;flex-direction:column;gap:3px;flex:1;}
+.navitem{
+  display:flex;align-items:center;gap:11px;
+  padding:10px 10px;border-radius:6px;cursor:pointer;
+  color:#C9D0DE;font-size:13.5px;font-weight:500;
+  border-left:2px solid transparent;
+  transition:background .15s,color .15s;
+}
+.navitem .num{
+  font-family:var(--font-mono);font-size:10.5px;color:#7d8bab;
+  width:20px;flex:none;
+}
+.navitem:hover{background:rgba(255,255,255,.06);color:#fff;}
+.navitem.active{background:rgba(201,162,92,.14);color:#fff;border-left:2px solid var(--gold-light);}
+.navitem.active .num{color:var(--gold-light);}
+.sidebar-foot{border-top:1px solid rgba(255,255,255,.12);padding-top:14px;margin-top:14px;font-size:11px;color:#8b94a8;}
+
+main.content{padding:30px 38px 60px;max-width:1180px;}
+.page-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px;gap:20px;flex-wrap:wrap;}
+.page-header h1{font-family:var(--font-display);font-size:26px;margin:0 0 4px;color:var(--navy-deep);}
+.page-header p{margin:0;color:var(--muted);font-size:13.5px;}
+.view{display:none;}
+.view.active{display:block;}
+
+/* ---------- buttons ---------- */
+button{font-family:var(--font-body);cursor:pointer;}
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:9px 16px;border-radius:6px;border:1px solid transparent;
+  font-size:13px;font-weight:600;letter-spacing:.1px;
+  background:var(--navy);color:#fff;
+  transition:transform .06s ease, box-shadow .15s ease, background .15s;
+}
+.btn:hover{background:var(--slate-light);}
+.btn:active{transform:translateY(1px);}
+.btn.gold{background:var(--gold);}
+.btn.gold:hover{background:#96692a;}
+.btn.outline{background:transparent;border:1px solid var(--line);color:var(--navy-deep);}
+.btn.outline:hover{background:var(--line-soft);}
+.btn.danger{background:transparent;border:1px solid var(--crimson);color:var(--crimson);}
+.btn.danger:hover{background:var(--crimson-light);}
+.btn.sm{padding:6px 11px;font-size:12px;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.icon-btn{background:transparent;border:none;color:var(--muted);padding:5px;border-radius:5px;font-size:14px;}
+.icon-btn:hover{background:var(--line-soft);color:var(--ink);}
+
+/* ---------- cards / dashboard ---------- */
+.grid-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px;}
+.stat-card{
+  background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);
+  padding:18px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+}
+.stat-card::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:var(--gold);}
+.stat-card .val{font-family:var(--font-display);font-size:30px;color:var(--navy-deep);}
+.stat-card .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:2px;}
+.panel{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin-bottom:20px;}
+.panel h3{font-family:var(--font-display);font-size:16px;margin:0 0 14px;color:var(--navy-deep);}
+.empty-state{padding:34px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius);font-size:13.5px;}
+.empty-state b{color:var(--navy-deep);display:block;font-family:var(--font-display);font-size:15px;margin-bottom:4px;}
+
+/* ---------- tables ---------- */
+.table-wrap{overflow-x:auto;border:1px solid var(--line-soft);border-radius:var(--radius);background:var(--panel);}
+table.data{width:100%;border-collapse:collapse;font-size:13px;}
+table.data th{
+  background:var(--navy);color:#EDEFF4;text-align:left;padding:10px 12px;
+  font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;white-space:nowrap;
+}
+table.data td{padding:10px 12px;border-bottom:1px solid var(--line-soft);vertical-align:middle;}
+table.data tbody tr:last-child td{border-bottom:none;}
+table.data tbody tr:hover{background:#fbfaf6;}
+.tag{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:20px;font-weight:600;letter-spacing:.3px;}
+.tag.guide{background:var(--green-light);color:var(--green);}
+.tag.evaluator{background:#eef1fb;color:#33468f;}
+.badge-code{font-family:var(--font-mono);font-size:12px;background:#f1efe6;padding:2px 7px;border-radius:4px;color:var(--navy-deep);}
+.actions-cell{display:flex;gap:4px;justify-content:flex-end;}
+
+/* ---------- forms ---------- */
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--navy-deep);margin-bottom:5px;letter-spacing:.2px;}
+.field .hint{font-size:11px;color:var(--muted);margin-top:4px;}
+input[type=text],input[type=email],input[type=number],input[type=date],select,textarea{
+  width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:6px;
+  font-family:var(--font-body);font-size:13.5px;background:#fff;color:var(--ink);
+}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold-light);outline-offset:0;border-color:var(--gold);}
+textarea{min-height:64px;resize:vertical;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-row.three{grid-template-columns:1fr 1fr 1fr;}
+.checkline{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;}
+fieldset{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:0;}
+legend{font-size:11px;font-weight:600;color:var(--navy-deep);padding:0 6px;}
+
+/* ---------- dialogs ---------- */
+dialog{
+  border:none;border-radius:10px;padding:0;max-width:760px;width:92vw;
+  box-shadow:0 20px 60px rgba(13,22,38,.35);
+}
+dialog::backdrop{background:rgba(13,22,38,.55);}
+.dialog-head{padding:18px 24px;border-bottom:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center;background:var(--paper);}
+.dialog-head h2{font-family:var(--font-display);font-size:18px;margin:0;color:var(--navy-deep);}
+.dialog-body{padding:22px 24px;max-height:66vh;overflow-y:auto;}
+.dialog-foot{padding:16px 24px;border-top:1px solid var(--line-soft);display:flex;justify-content:flex-end;gap:10px;background:var(--paper);}
+
+/* ---------- student rows in batch form ---------- */
+.student-row{display:grid;grid-template-columns:34px 1fr 1.4fr 34px;gap:8px;align-items:center;margin-bottom:8px;}
+.student-row .sl{font-family:var(--font-mono);font-size:12px;color:var(--muted);text-align:center;}
+
+/* ---------- tabs ---------- */
+.subtabs{display:flex;gap:4px;margin-bottom:18px;border-bottom:1px solid var(--line);}
+.subtab{padding:9px 16px;font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;background:transparent;border-top:none;border-left:none;border-right:none;margin-bottom:-1px;}
+.subtab.active{color:var(--navy-deep);border-bottom:2px solid var(--gold);}
+
+/* ---------- criteria mark table ---------- */
+table.marks{width:100%;border-collapse:collapse;font-size:13px;}
+table.marks th{background:var(--slate);color:#fff;padding:9px 8px;font-size:11px;text-transform:uppercase;letter-spacing:.3px;}
+table.marks td{padding:6px 8px;border-bottom:1px solid var(--line-soft);}
+table.marks input[type=number]{width:64px;padding:6px 7px;text-align:center;}
+table.marks .total-cell{font-weight:700;color:var(--navy-deep);text-align:center;font-family:var(--font-mono);}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;bottom:22px;right:22px;background:var(--navy-deep);color:#fff;padding:12px 18px;border-radius:7px;font-size:13px;box-shadow:var(--shadow);opacity:0;transform:translateY(10px);transition:all .25s;pointer-events:none;z-index:999;}
+#toast.show{opacity:1;transform:translateY(0);}
+
+/* ---------- report / letterhead ---------- */
+.report-toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:flex-end;}
+#reportPreview{
+  background:#fff;border:1px solid var(--line-soft);box-shadow:var(--shadow);
+  padding:44px 46px;max-width:900px;margin:0 auto;font-family:var(--font-body);
+}
+.lh-top{display:flex;align-items:center;gap:16px;border-bottom:3px solid var(--navy);padding-bottom:14px;margin-bottom:18px;}
+.lh-emblem{width:52px;height:52px;flex:none;}
+.lh-college{font-family:var(--font-display);font-size:21px;color:var(--navy-deep);}
+.lh-dept{font-size:12.5px;color:var(--muted);margin-top:2px;letter-spacing:.3px;}
+.lh-title{text-align:center;margin:6px 0 20px;}
+.lh-title h2{font-family:var(--font-display);font-size:18px;margin:0;text-transform:uppercase;letter-spacing:.6px;color:var(--navy-deep);}
+.lh-title .sub{font-size:12.5px;color:var(--muted);margin-top:3px;}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;font-size:12.5px;margin-bottom:18px;background:var(--paper);border:1px solid var(--line-soft);border-radius:6px;padding:12px 16px;}
+.meta-grid div b{color:var(--navy-deep);}
+table.report-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:16px;}
+table.report-table th{background:var(--navy);color:#fff;padding:8px 9px;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;text-align:center;}
+table.report-table td{padding:7px 9px;border:1px solid var(--line-soft);text-align:center;}
+table.report-table td.left{text-align:left;}
+.review-block{margin-bottom:22px;page-break-inside:avoid;}
+.review-block h4{font-family:var(--font-display);font-size:14.5px;color:var(--navy-deep);border-left:3px solid var(--gold);padding-left:9px;margin:0 0 8px;}
+.remark-line{font-size:12px;color:var(--muted);margin-top:4px;font-style:italic;}
+.sign-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:38px;}
+.sign-grid .sign{border-top:1px solid var(--ink);padding-top:6px;font-size:11.5px;text-align:center;color:var(--navy-deep);font-weight:600;}
+.sign-foot{display:flex;justify-content:space-between;margin-top:34px;font-size:12px;}
+.avg-row td{font-weight:700;background:#f6f2e6;color:var(--navy-deep);}
+
+@media print{
+  body *{visibility:hidden;}
+  #reportPreview,#reportPreview *{visibility:visible;}
+  #reportPreview{position:absolute;top:0;left:0;width:100%;box-shadow:none;border:none;padding:14px 26px;}
+  .sidebar,.report-toolbar,.page-header{display:none !important;}
+}
+
+@media (max-width:900px){
+  #app{grid-template-columns:1fr;}
+  .sidebar{position:relative;height:auto;}
+  .grid-cards{grid-template-columns:1fr 1fr;}
+  .form-row,.form-row.three{grid-template-columns:1fr;}
+}
+
+/* ---------------- login gate ---------------- */
+#loginGate{
+  position:fixed;inset:0;z-index:500;
+  background:radial-gradient(circle at 30% 20%, #1c2c4d 0%, var(--navy-deep) 60%);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.login-card{
+  background:var(--panel);border-radius:12px;box-shadow:0 24px 70px rgba(0,0,0,.4);
+  width:100%;max-width:400px;padding:32px 30px 28px;
+}
+.login-brand{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:22px;}
+.login-brand img,.login-brand svg{width:52px;height:52px;margin-bottom:10px;}
+.login-brand .t1{font-family:var(--font-display);font-size:20px;color:var(--navy-deep);}
+.login-brand .t2{font-size:11.5px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin-top:2px;}
+.login-tabs{display:flex;gap:4px;background:var(--paper);border-radius:8px;padding:4px;margin-bottom:20px;}
+.login-tab{flex:1;text-align:center;padding:8px 6px;border-radius:6px;font-size:12.5px;font-weight:600;color:var(--muted);border:none;background:transparent;}
+.login-tab.active{background:var(--navy);color:#fff;}
+.login-panel{display:none;}
+.login-panel.active{display:block;}
+.login-error{background:var(--crimson-light);color:var(--crimson);font-size:12.5px;padding:8px 11px;border-radius:6px;margin-bottom:12px;display:none;}
+.login-error.show{display:block;}
+#app{display:none;}
+#app.unlocked{display:grid;}
+.role-hide{display:none !important;}
+.user-badge{background:rgba(255,255,255,.08);border-radius:7px;padding:9px 10px;font-size:11.5px;color:#C9D0DE;margin-bottom:10px;}
+.user-badge b{color:#fff;display:block;font-size:12.5px;margin-bottom:1px;}
+.logout-btn{width:100%;text-align:left;background:transparent;border:1px solid rgba(255,255,255,.18);color:#C9D0DE;padding:8px 10px;border-radius:6px;font-size:12.5px;cursor:pointer;}
+.logout-btn:hover{background:rgba(255,255,255,.08);color:#fff;}
+</style>
+</head>
+<body>
+
+<div id="loginGate">
+  <div class="login-card">
+    <div class="login-brand">
+      <img src="https://atme.edu.in/__l5e/assets-v1/ae1f959a-c0e6-46b5-9744-72955ac557f9/atme-logo.png" alt="ATME College of Engineering" onerror="handleLogoError(this,'')" style="width:52px;height:52px;object-fit:contain;">
+      <div class="t1">Project Ledger</div>
+      <div class="t2">Dept. of CSE — Sign In</div>
+    </div>
+    <div class="login-tabs">
+      <button class="login-tab active" id="tabAdminBtn" onclick="switchLoginTab('admin')">Administrator</button>
+      <button class="login-tab" id="tabFacultyBtn" onclick="switchLoginTab('faculty')">Faculty</button>
+    </div>
+    <div class="login-error" id="loginError"></div>
+
+    <div class="login-panel active" id="loginPanelAdmin">
+      <div class="field"><label>Administrator Password</label><input type="password" id="loginAdminPassword" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doAdminLogin()"></div>
+      <button class="btn gold" style="width:100%;justify-content:center;" onclick="doAdminLogin()">Sign In as Administrator</button>
+      <p class="hint" style="text-align:center;margin-top:10px;">Default password is <b>admin123</b> if not yet changed. Change it under Settings after signing in.</p>
+    </div>
+
+    <div class="login-panel" id="loginPanelFaculty">
+      <div class="field"><label>Employee Code</label><input type="text" id="loginEmpCode" placeholder="e.g. CSE0142" style="text-transform:uppercase;"></div>
+      <div class="field"><label>Password</label><input type="password" id="loginFacultyPassword" placeholder="Enter your password" onkeydown="if(event.key==='Enter')doFacultyLogin()"></div>
+      <button class="btn gold" style="width:100%;justify-content:center;" onclick="doFacultyLogin()">Sign In</button>
+      <p class="hint" style="text-align:center;margin-top:10px;">Use the Employee Code and password sent to you by email/SMS at registration.</p>
+    </div>
+  </div>
+</div>
+
+<dialog id="fileConnectDialog" style="max-width:440px;">
+  <div class="dialog-head"><h2>Connect Shared Data File</h2><button class="icon-btn" onclick="fileConnectDialog.close()">✕</button></div>
+  <div class="dialog-body">
+    <p style="font-size:13px;color:var(--muted);margin-top:0;">
+      Connect this browser to the shared data file your coordinator placed in OneDrive. Once connected,
+      everything you do here reads from and saves straight to that same file.
+    </p>
+    <div id="fileConnectStatus" style="margin-bottom:14px;"></div>
+    <button class="btn gold" style="width:100%;justify-content:center;" onclick="connectExistingDataFile()">Open Shared Data File…</button>
+    <p style="font-size:11.5px;color:var(--muted);margin-top:12px;margin-bottom:0;">
+      Requires Chrome or Edge. Make sure OneDrive has finished syncing the file to this computer first
+      (check File Explorer — the sync icon should be a solid checkmark, not a spinning arrow).
+    </p>
+  </div>
+  <div class="dialog-foot"><button class="btn outline" onclick="fileConnectDialog.close()">Close</button></div>
+</dialog>
+
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <img id="sidebarLogo" src="https://atme.edu.in/__l5e/assets-v1/ae1f959a-c0e6-46b5-9744-72955ac557f9/atme-logo.png" alt="ATME College of Engineering" class="brand-mark" style="object-fit:contain;background:#fff;border-radius:5px;" onerror="handleLogoError(this,'brand-mark')">
+      <div class="brand-text">
+        <div class="t1">Project Ledger</div>
+        <div class="t2">Dept. of CSE</div>
+      </div>
+    </div>
+    <nav class="navlist">
+      <div class="navitem active" data-view="dashboard" data-roles="admin"><span class="num">01</span>Dashboard</div>
+      <div class="navitem" data-view="faculty" data-roles="admin"><span class="num">02</span>Faculty</div>
+      <div class="navitem" data-view="batches" data-roles="admin"><span class="num">03</span>Project Batches</div>
+      <div class="navitem" data-view="evaluation" data-roles="admin,faculty"><span class="num">04</span>Evaluation Sheet</div>
+      <div class="navitem" data-view="reports" data-roles="admin,faculty"><span class="num">05</span>Reports</div>
+      <div class="navitem" data-view="settings" data-roles="admin"><span class="num">06</span>Settings</div>
+    </nav>
+    <div id="userBadge" class="user-badge" style="display:none;"></div>
+    <div id="sidebarFileWidget" style="margin-bottom:10px;"></div>
+    <button class="logout-btn" onclick="doLogout()">↩ Sign Out</button>
+    <div class="sidebar-foot">Stored locally on this device<br>via IndexedDB — no server required.</div>
+  </aside>
+
+  <main class="content">
+
+    <!-- DASHBOARD -->
+    <section class="view active" id="view-dashboard">
+      <div class="page-header">
+        <div><h1>Dashboard</h1><p>Overview of project batches, faculty and evaluation progress.</p></div>
+      </div>
+      <div class="grid-cards" id="statCards"></div>
+      <div class="panel">
+        <h3>Recently Added Batches</h3>
+        <div id="recentBatches"></div>
+      </div>
+      <div class="panel">
+        <h3>Getting Started</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.7;margin:0;">
+          1. Add faculty members under <b>Faculty</b> and mark them as Guide and/or Evaluator.<br>
+          2. Create a <b>Project Batch</b> — add student USN/Name, assign a Guide, Evaluator 1 and Evaluator 2.<br>
+          3. Open <b>Evaluation Sheet</b>, pick a batch and review stage, and enter marks for each evaluator.<br>
+          4. Generate professional <b>Individual</b> and <b>Consolidated</b> reports from the Reports tab.
+        </p>
+      </div>
+    </section>
+
+    <!-- FACULTY -->
+    <section class="view" id="view-faculty">
+      <div class="page-header">
+        <div><h1>Faculty</h1><p>Manage faculty who can be assigned as Project Guide or Evaluator.</p></div>
+        <button class="btn gold" onclick="openFacultyForm()">+ Add Faculty</button>
+      </div>
+      <div id="facultyListWrap"></div>
+    </section>
+
+    <!-- BATCHES -->
+    <section class="view" id="view-batches">
+      <div class="page-header">
+        <div><h1>Project Batches</h1><p>Create batches, add students and assign guide / evaluators.</p></div>
+        <button class="btn gold" onclick="openBatchForm()">+ Add Batch</button>
+      </div>
+      <div id="batchListWrap"></div>
+    </section>
+
+    <!-- EVALUATION -->
+    <section class="view" id="view-evaluation">
+      <div class="page-header">
+        <div><h1>Evaluation Sheet</h1><p>Record marks for a batch, review stage and evaluator role.</p></div>
+      </div>
+      <div class="panel">
+        <div class="form-row three">
+          <div class="field"><label>Batch</label>
+            <select id="evalBatchSelect" onchange="onEvalBatchChange()"></select>
+          </div>
+          <div class="field"><label>Review Stage</label>
+            <select id="evalReviewSelect" onchange="onEvalReviewOrRoleChange()">
+              <option>Phase I - Review 1</option>
+              <option>Phase I - Review 2</option>
+              <option>Phase II - Review 1</option>
+              <option>Phase II - Review 2</option>
+              <option>Final Viva-Voce</option>
+              <option value="__custom__">Custom…</option>
+            </select>
+            <input type="text" id="evalReviewCustom" placeholder="Enter custom review name" style="display:none;margin-top:8px;">
+          </div>
+          <div class="field"><label>Evaluator Role</label>
+            <select id="evalRoleSelect" onchange="onEvalReviewOrRoleChange()">
+              <option value="evaluator1">Evaluator 1</option>
+              <option value="evaluator2">Evaluator 2</option>
+              <option value="guide">Guide</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>Evaluator Name</label><input type="text" id="evalEvaluatorName" placeholder="Auto-filled from batch assignment"></div>
+          <div class="field"><label>Date of Evaluation</label><input type="date" id="evalDate"></div>
+        </div>
+        <div id="evalFrozenBanner"></div>
+        <div id="evalMarksArea"></div>
+        <div class="field"><label>Remarks</label><textarea id="evalRemarks" placeholder="Overall remarks for this evaluation…"></textarea></div>
+        <button class="btn gold" id="evalSaveBtn" onclick="saveEvaluation()">Save Evaluation</button>
+        <span id="evalSaveHint" class="hint" style="margin-left:10px;color:var(--muted);"></span>
+      </div>
+      <div class="panel">
+        <h3>Recorded Evaluations for this Batch</h3>
+        <div id="evalHistoryWrap"></div>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="view" id="view-reports">
+      <div class="page-header">
+        <div><h1>Reports</h1><p>Generate professional, print-ready evaluation reports.</p></div>
+      </div>
+      <div class="subtabs">
+        <button class="subtab active" data-rtab="consolidated" onclick="switchReportTab('consolidated')">Consolidated Report</button>
+        <button class="subtab" data-rtab="individual" onclick="switchReportTab('individual')">Individual Report</button>
+      </div>
+
+      <div id="rtab-consolidated">
+        <div class="report-toolbar">
+          <div class="field" style="min-width:220px;margin:0;"><label>Batch</label><select id="repBatchSelect1" onchange="populateReportReviewOptions()"></select></div>
+          <div class="field" style="min-width:220px;margin:0;"><label>Review Stage</label><select id="repReviewSelect1"></select></div>
+          <button class="btn gold" onclick="generateConsolidatedReport()">Generate</button>
+          <button class="btn outline" onclick="printReport()">Print / Save as PDF</button>
+          <button class="btn outline" onclick="exportConsolidatedCSV()">Export CSV</button>
+        </div>
+        <div id="reportPreviewWrap"><div id="reportPreview"><div class="empty-state"><b>No report generated yet</b>Select a batch and review stage, then click Generate.</div></div></div>
+      </div>
+
+      <div id="rtab-individual" style="display:none;">
+        <div class="report-toolbar">
+          <div class="field" style="min-width:220px;margin:0;"><label>Batch</label><select id="repBatchSelect2" onchange="populateStudentOptions()"></select></div>
+          <div class="field" style="min-width:220px;margin:0;"><label>Student</label><select id="repStudentSelect"></select></div>
+          <button class="btn gold" onclick="generateIndividualReport()">Generate</button>
+          <button class="btn outline" onclick="printReport()">Print / Save as PDF</button>
+        </div>
+        <div id="reportPreviewWrap2"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+      <div class="page-header">
+        <div><h1>Settings</h1><p>Institution details used on report letterheads, and data management.</p></div>
+      </div>
+      <div class="panel">
+        <h3>Letterhead Details</h3>
+        <div class="form-row">
+          <div class="field"><label>College Name</label><input type="text" id="setCollege"></div>
+          <div class="field"><label>Department Name</label><input type="text" id="setDept"></div>
+        </div>
+        <div class="form-row three">
+          <div class="field"><label>Academic Year</label><input type="text" id="setYear" placeholder="e.g. 2025-26"></div>
+          <div class="field"><label>Project Coordinator 1</label><input type="text" id="setCoord1"></div>
+          <div class="field"><label>Project Coordinator 2</label><input type="text" id="setCoord2"></div>
+        </div>
+        <div class="field" style="max-width:340px;"><label>HOD Name</label><input type="text" id="setHod"></div>
+        <div class="checkline"><input type="checkbox" id="setUseLogo"> <label for="setUseLogo" style="margin:0;font-weight:400;">Show ATME College of Engineering logo on the sidebar and report letterheads</label></div>
+        <button class="btn gold" onclick="saveSettings()" style="margin-top:10px;">Save Settings</button>
+      </div>
+      <div class="panel">
+        <h3>Administrator Password</h3>
+        <p style="font-size:13px;color:var(--muted);margin-top:0;">This password gates full access to Faculty, Batches and Settings. Change it from the default as soon as possible.</p>
+        <div class="form-row">
+          <div class="field" style="margin-bottom:0;"><label>New Password</label><input type="password" id="setNewAdminPw" placeholder="New administrator password"></div>
+          <div class="field" style="margin-bottom:0;"><label>Confirm New Password</label><input type="password" id="setNewAdminPw2" placeholder="Re-enter new password"></div>
+        </div>
+        <button class="btn gold" onclick="changeAdminPassword()" style="margin-top:12px;">Change Administrator Password</button>
+      </div>
+      <div class="panel">
+        <h3>Automatic Registration Email</h3>
+        <p style="font-size:13px;color:var(--muted);margin-top:0;">
+          To send the registration email silently (no compose window, just a "Registration successful — email sent" confirmation),
+          connect a free <b>EmailJS</b> account. One-time setup, about 3 minutes:
+        </p>
+        <ol style="font-size:12.5px;color:var(--muted);margin:0 0 14px;padding-left:18px;line-height:1.8;">
+          <li>Go to <b>emailjs.com</b> → sign up free → <b>Email Services</b> → connect your Gmail/Outlook → copy the <b>Service ID</b>.</li>
+          <li><b>Email Templates</b> → create new → in the template body use exactly these variables: <code>{{to_email}}</code>, <code>{{to_name}}</code>, <code>{{subject}}</code>, <code>{{message}}</code> → copy the <b>Template ID</b>.</li>
+          <li><b>Account → General</b> → copy your <b>Public Key</b>.</li>
+          <li>Paste all three below and save, then use "Send Test Email" to confirm it actually arrives before relying on it.</li>
+        </ol>
+        <div class="form-row three">
+          <div class="field" style="margin-bottom:0;"><label>Service ID</label><input type="text" id="setEmailServiceId" placeholder="service_xxxxxxx"></div>
+          <div class="field" style="margin-bottom:0;"><label>Template ID</label><input type="text" id="setEmailTemplateId" placeholder="template_xxxxxxx"></div>
+          <div class="field" style="margin-bottom:0;"><label>Public Key</label><input type="text" id="setEmailPublicKey" placeholder="public key"></div>
+        </div>
+        <button class="btn gold" onclick="saveEmailIntegration()" style="margin-top:12px;">Save Email Settings</button>
+        <div style="margin-top:16px;border-top:1px solid var(--line-soft);padding-top:14px;">
+          <div class="field" style="max-width:340px;margin-bottom:0;"><label>Send a test to</label><input type="email" id="testEmailAddr" placeholder="you@example.com"></div>
+          <button class="btn outline" style="margin-top:10px;" onclick="sendTestEmail()">Send Test Email</button>
+          <span id="testEmailStatus" class="hint" style="margin-left:8px;"></span>
+        </div>
+        <p style="font-size:11.5px;color:var(--muted);margin-top:14px;margin-bottom:0;">These three fields must be filled in for registration emails to send — no compose window is ever opened, so if they're blank or wrong, the email simply won't go out (you'll see why in the toast message).</p>
+      </div>
+      <div class="panel">
+        <h3>Automatic Registration SMS</h3>
+        <p style="font-size:13px;color:var(--muted);margin-top:0;">
+          Uses <b>Fast2SMS</b> (India) to send the registration SMS automatically — no messaging app opens. One-time setup, about 2 minutes:
+        </p>
+        <ol style="font-size:12.5px;color:var(--muted);margin:0 0 14px;padding-left:18px;line-height:1.8;">
+          <li>Go to <b>fast2sms.com</b> → sign up / log in → add some credits (free trial credits are given on signup).</li>
+          <li>Go to <b>Dev API</b> in the dashboard → copy your <b>Authorization Key</b>.</li>
+          <li>Paste it below and save, then use "Send Test SMS" to confirm delivery to your own number.</li>
+        </ol>
+        <div class="field" style="max-width:420px;"><label>Fast2SMS Authorization Key</label><input type="text" id="setSmsApiKey" placeholder="Fast2SMS API key"></div>
+        <button class="btn gold" onclick="saveSmsIntegration()" style="margin-top:4px;">Save SMS Settings</button>
+        <div style="margin-top:16px;border-top:1px solid var(--line-soft);padding-top:14px;">
+          <div class="field" style="max-width:340px;margin-bottom:0;"><label>Send a test to (10-digit mobile)</label><input type="text" id="testMobileAddr" placeholder="10-digit number" maxlength="10"></div>
+          <button class="btn outline" style="margin-top:10px;" onclick="sendTestSMS()">Send Test SMS</button>
+          <span id="testSmsStatus" class="hint" style="margin-left:8px;"></span>
+        </div>
+        <p style="font-size:11.5px;color:var(--muted);margin-top:14px;margin-bottom:0;">If this field is blank, or the gateway rejects the request, the SMS simply won't send — no fallback popup — and the toast will tell you why. Note: bulk/production SMS in India legally requires DLT sender registration per TRAI rules; Fast2SMS's dashboard can guide you through that when you're ready to go beyond testing.</p>
+      </div>
+      <div class="panel">
+        <h3>Data File — Works Across Computers (e.g. via OneDrive)</h3>
+        <p style="font-size:13px;color:var(--muted);margin-top:0;">
+          Connect a real file on disk instead of relying on this browser's private storage. Save that file inside your <b>OneDrive</b> folder,
+          and any other computer that connects to the same (synced) file sees the same data — the file is the source of truth, not any one browser.
+        </p>
+        <div id="fileSyncStatus" style="margin-bottom:12px;"></div>
+        <button class="btn gold" onclick="connectNewDataFile()">Create New Data File…</button>
+        <button class="btn outline" onclick="connectExistingDataFile()">Open Existing Data File…</button>
+        <p style="font-size:11.5px;color:var(--muted);margin-top:12px;margin-bottom:0;">
+          Requires Chrome or Edge. Only one computer should actively edit at a time — if two people save changes from two different computers within the same OneDrive sync window, the later save overwrites the earlier one (no automatic merging).
+        </p>
+      </div>
+      <div class="panel">
+        <h3>Data Management</h3>
+        <p style="font-size:13px;color:var(--muted);margin-top:0;">All data is stored locally in this browser via IndexedDB. Export a backup periodically, especially before clearing browser data.</p>
+        <button class="btn outline" onclick="exportAllData()">Export Full Backup (JSON)</button>
+        <button class="btn outline" onclick="document.getElementById('importFile').click()">Import Backup</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importAllData(event)">
+        <button class="btn danger" onclick="clearAllData()">Clear All Data</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Faculty Dialog -->
+<dialog id="facultyDialog">
+  <div class="dialog-head"><h2 id="facultyDialogTitle">Add Faculty</h2><button class="icon-btn" onclick="facultyDialog.close()">✕</button></div>
+  <div class="dialog-body">
+    <input type="hidden" id="facultyId">
+    <div class="form-row">
+      <div class="field"><label>Full Name *</label><input type="text" id="facultyName" placeholder="Dr. Jane Doe"></div>
+      <div class="field"><label>Employee Code *</label><input type="text" id="facultyEmpCode" placeholder="e.g. CSE0142" maxlength="10" style="text-transform:uppercase;">
+        <div class="hint">Alphanumeric, up to 10 characters.</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Designation</label>
+        <select id="facultyDesignation">
+          <option>Assistant Professor</option>
+          <option>Associate Professor</option>
+          <option>Professor</option>
+          <option>HOD</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Email Address *</label><input type="email" id="facultyEmail" placeholder="name@college.edu">
+        <div class="hint">Required — used to send the registration notification.</div>
+      </div>
+      <div class="field"><label>Mobile Number *</label><input type="text" id="facultyMobile" placeholder="10-digit mobile number" maxlength="10">
+        <div class="hint">Required — used to send the registration SMS.</div>
+      </div>
+    </div>
+    <div class="field"><label>Roles</label>
+      <div class="checkline"><input type="checkbox" id="roleGuide"> <label for="roleGuide" style="margin:0;font-weight:400;">Can be assigned as Project Guide</label></div>
+      <div class="checkline"><input type="checkbox" id="roleEvaluator"> <label for="roleEvaluator" style="margin:0;font-weight:400;">Can be assigned as Evaluator</label></div>
+    </div>
+    <div class="hint" style="margin-top:8px;">On save, a registration email and SMS are sent automatically and silently via the settings configured in the Settings tab — no compose window or messaging app opens. Make sure those are set up first.</div>
+  </div>
+  <div class="dialog-foot">
+    <button class="btn outline" onclick="facultyDialog.close()">Cancel</button>
+    <button class="btn gold" onclick="saveFaculty()">Save Faculty</button>
+  </div>
+</dialog>
+
+<!-- Batch Dialog -->
+<dialog id="batchDialog" style="max-width:880px;">
+  <div class="dialog-head"><h2 id="batchDialogTitle">Add Project Batch</h2><button class="icon-btn" onclick="batchDialog.close()">✕</button></div>
+  <div class="dialog-body">
+    <input type="hidden" id="batchId">
+    <div class="form-row three">
+      <div class="field"><label>Batch Code</label><input type="text" id="batchCode" placeholder="e.g. CSE-B12"></div>
+      <div class="field"><label>Course Code</label><input type="text" id="batchCourseCode" placeholder="e.g. BCS685"></div>
+      <div class="field"><label>Academic Year</label><input type="text" id="batchYear" placeholder="2025-26"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Project Title</label><input type="text" id="batchTitle"></div>
+      <div class="field"><label>Domain</label><input type="text" id="batchDomain" placeholder="e.g. Machine Learning"></div>
+    </div>
+    <div class="field" style="max-width:340px;"><label>Project Guide</label><select id="batchGuide"></select></div>
+    <div class="form-row">
+      <fieldset>
+        <legend>Review 1 — Evaluators</legend>
+        <div class="field"><label>Evaluator 1</label><select id="batchR1Eval1"></select></div>
+        <div class="field" style="margin-bottom:0;"><label>Evaluator 2</label><select id="batchR1Eval2"></select></div>
+      </fieldset>
+      <fieldset>
+        <legend>Review 2 — Evaluators</legend>
+        <div class="field"><label>Evaluator 1</label><select id="batchR2Eval1"></select></div>
+        <div class="field" style="margin-bottom:0;"><label>Evaluator 2</label><select id="batchR2Eval2"></select></div>
+      </fieldset>
+    </div>
+    <fieldset>
+      <legend>Students</legend>
+      <div id="studentRows"></div>
+      <button class="btn outline sm" type="button" onclick="addStudentRow()">+ Add Student</button>
+    </fieldset>
+  </div>
+  <div class="dialog-foot">
+    <button class="btn outline" onclick="batchDialog.close()">Cancel</button>
+    <button class="btn gold" onclick="saveBatch()">Save Batch</button>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   Project Ledger — CSE Project Evaluation System
+   Offline-first: all data stored in browser IndexedDB.
+   ============================================================ */
+
+const DB_NAME='projectLedgerDB', DB_VERSION=3;
+let db;
+let state={batches:[],faculty:[],evaluations:[],settings:null,currentUser:null,fileHandle:null,fileSyncBusy:false};
+
+const CRITERIA=[
+  {key:'problem',label:'Problem Statement & Literature Survey',max:7},
+  {key:'objectives',label:'Objectives',max:8},
+  {key:'presentation',label:'Presentation',max:5},
+  {key:'viva',label:'Viva-Voce',max:5}
+];
+const CRIT_TOTAL=CRITERIA.reduce((s,c)=>s+c.max,0); // 25
+const ROLE_LABEL={evaluator1:'Evaluator 1',evaluator2:'Evaluator 2',guide:'Guide'};
+
+function uid(){ return (crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+'-'+Math.random().toString(36).slice(2)); }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------------- authentication helpers ----------------
+   Note: this is a serverless, offline single-file app. Password hashes are stored
+   in the browser's own IndexedDB alongside everything else. This is reasonable
+   access control for an internal department tool, but is NOT a security boundary
+   against someone with direct access to this device's browser storage/dev tools. */
+async function hashPassword(pw){
+  const enc=new TextEncoder().encode('projectledger-cse::'+pw);
+  const buf=await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function generatePassword(){
+  const chars='ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  let out=''; for(let i=0;i<8;i++) out+=chars[Math.floor(Math.random()*chars.length)];
+  return out;
+}
+
+/* ---------------- IndexedDB helpers ---------------- */
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(DB_NAME,DB_VERSION);
+    req.onupgradeneeded=(e)=>{
+      const d=e.target.result;
+      if(!d.objectStoreNames.contains('batches')) d.createObjectStore('batches',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('faculty')) d.createObjectStore('faculty',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('evaluations')) d.createObjectStore('evaluations',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('settings')) d.createObjectStore('settings',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('fileHandle')) d.createObjectStore('fileHandle',{keyPath:'id'});
+    };
+    req.onsuccess=(e)=>{ db=e.target.result; resolve(db); };
+    req.onerror=(e)=>reject(e);
+  });
+}
+function store(name,mode='readonly'){ return db.transaction(name,mode).objectStore(name); }
+function getAll(name){ return new Promise((res,rej)=>{ const r=store(name).getAll(); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+function getOne(name,id){ return new Promise((res,rej)=>{ const r=store(name).get(id); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+function putOne(name,obj){ return new Promise((res,rej)=>{ const r=store(name,'readwrite').put(obj); r.onsuccess=()=>res(obj); r.onerror=()=>rej(r.error); }); }
+function delOne(name,id){ return new Promise((res,rej)=>{ const r=store(name,'readwrite').delete(id); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
+function clearStore(name){ return new Promise((res,rej)=>{ const r=store(name,'readwrite').clear(); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
+
+async function loadAll(){
+  state.batches=await getAll('batches');
+  state.faculty=await getAll('faculty');
+  state.evaluations=await getAll('evaluations');
+  state.settings=await getOne('settings','config') || defaultSettings();
+  if(!state.settings.adminPasswordHash){
+    state.settings.adminPasswordHash=await hashPassword('admin123');
+    await putOne('settings',state.settings);
+  }
+  writeDataFile(); // fire-and-forget: if a OneDrive/local file is connected, keep it in sync with every change
+}
+function defaultSettings(){
+  return {id:'config',collegeName:'ATME College of Engineering',deptName:'Department of Computer Science & Engineering',academicYear:'2025-26',coordinator1:'',coordinator2:'',hod:'',useAtmeLogo:true,
+    emailServiceId:'',emailTemplateId:'',emailPublicKey:'',smsApiKey:'',adminPasswordHash:''};
+}
+
+/* ---------------- login / session ---------------- */
+function switchLoginTab(tab){
+  document.getElementById('tabAdminBtn').classList.toggle('active',tab==='admin');
+  document.getElementById('tabFacultyBtn').classList.toggle('active',tab==='faculty');
+  document.getElementById('loginPanelAdmin').classList.toggle('active',tab==='admin');
+  document.getElementById('loginPanelFaculty').classList.toggle('active',tab==='faculty');
+  document.getElementById('loginError').classList.remove('show');
+}
+function showLoginError(msg){
+  const e=document.getElementById('loginError'); e.textContent=msg; e.classList.add('show');
+}
+async function doAdminLogin(){
+  const pw=document.getElementById('loginAdminPassword').value;
+  if(!pw){ showLoginError('Enter the administrator password.'); return; }
+  const hash=await hashPassword(pw);
+  if(hash!==state.settings.adminPasswordHash){ showLoginError('Incorrect administrator password.'); return; }
+  state.currentUser={type:'admin', name:'Administrator'};
+  enterApp();
+}
+async function doFacultyLogin(){
+  const empCode=document.getElementById('loginEmpCode').value.trim().toUpperCase();
+  const pw=document.getElementById('loginFacultyPassword').value;
+  if(!empCode || !pw){ showLoginError('Enter your Employee Code and password.'); return; }
+  const f=state.faculty.find(x=>x.empCode===empCode);
+  if(!f || !f.passwordHash){ showLoginError('No login found for that Employee Code. Contact your coordinator.'); return; }
+  const hash=await hashPassword(pw);
+  if(hash!==f.passwordHash){ showLoginError('Incorrect password.'); return; }
+  state.currentUser={type:'faculty', facultyId:f.id, name:f.name};
+  enterApp();
+}
+function enterApp(){
+  document.getElementById('loginGate').style.display='none';
+  document.getElementById('app').classList.add('unlocked');
+  document.getElementById('loginAdminPassword').value='';
+  document.getElementById('loginFacultyPassword').value='';
+  document.getElementById('loginEmpCode').value='';
+  document.getElementById('loginError').classList.remove('show');
+  applyRoleUI();
+}
+function doLogout(){
+  state.currentUser=null;
+  document.getElementById('app').classList.remove('unlocked');
+  document.getElementById('loginGate').style.display='flex';
+  switchLoginTab('admin');
+}
+function applyRoleUI(){
+  const role=state.currentUser.type;
+  document.querySelectorAll('.navitem').forEach(el=>{
+    const allowed=(el.dataset.roles||'').split(',').includes(role);
+    el.classList.toggle('role-hide',!allowed);
+  });
+  const badge=document.getElementById('userBadge');
+  badge.style.display='block';
+  badge.innerHTML = role==='admin'
+    ? `<b>Administrator</b>Full access`
+    : `<b>${esc(state.currentUser.name)}</b>Faculty login`;
+  renderSidebarFileWidget();
+  switchView(role==='admin' ? 'dashboard' : 'evaluation');
+}
+function renderSidebarFileWidget(){
+  const wrap=document.getElementById('sidebarFileWidget');
+  if(!wrap) return;
+  if(!fileApiSupported()){
+    wrap.innerHTML=`<div class="hint" style="color:#e7c9a9;font-size:11px;">File sync needs Chrome/Edge</div>`;
+    return;
+  }
+  if(state.fileHandle){
+    wrap.innerHTML=`<div class="hint" style="color:#8fd6ab;font-size:11px;">📁 ${esc(state.fileHandle.name)}</div>`;
+  } else {
+    getOne('fileHandle','main').then(rec=>{
+      if(rec && rec.handle){
+        wrap.innerHTML=`<button class="logout-btn" style="border-color:var(--gold-light);color:var(--gold-light);" onclick="reconnectDataFile()">📁 Reconnect File</button>`;
+      } else {
+        wrap.innerHTML=`<button class="logout-btn" onclick="openFileConnectDialog()">📁 Connect Data File</button>`;
+      }
+    }).catch(()=>{
+      wrap.innerHTML=`<button class="logout-btn" onclick="openFileConnectDialog()">📁 Connect Data File</button>`;
+    });
+  }
+}
+function openFileConnectDialog(){
+  renderFileConnectDialogStatus();
+  document.getElementById('fileConnectDialog').showModal();
+}
+function renderFileConnectDialogStatus(){
+  const wrap=document.getElementById('fileConnectStatus');
+  if(!wrap) return;
+  if(state.fileHandle){
+    wrap.innerHTML=`<div class="hint" style="color:var(--green);">✓ Connected to <b>${esc(state.fileHandle.name)}</b></div>`;
+  } else {
+    wrap.innerHTML=`<div class="hint">Not connected yet.</div>`;
+  }
+}
+
+/* ---------------- faculty access scope ---------------- */
+// Returns which batches a faculty can access, and which role(s) they hold in each.
+function facultyAccessList(facultyId){
+  return state.batches.filter(b=>facultyRolesInBatch(facultyId,b).length>0);
+}
+// Returns an array like ['guide','evaluator1@review1','evaluator2@review2'] for this faculty in this batch.
+function facultyRolesInBatch(facultyId,b){
+  const roles=[];
+  if(b.guideId===facultyId) roles.push('guide');
+  const ra=b.reviewAssignments||{};
+  ['review1','review2'].forEach(bucket=>{
+    const r=ra[bucket]||{};
+    if(r.evaluator1Id===facultyId) roles.push('evaluator1@'+bucket);
+    if(r.evaluator2Id===facultyId) roles.push('evaluator2@'+bucket);
+  });
+  return roles;
+}
+// True if this faculty is authorized to score the given (batch, reviewName, role) combination.
+function facultyCanEvaluate(facultyId,batch,reviewName,role){
+  if(role==='guide') return batch.guideId===facultyId; // guide is authorized for guide-role evaluation of their own batches, any review stage
+  const bucket=reviewBucket(reviewName);
+  if(!bucket) return false;
+  const ra=batch.reviewAssignments||{};
+  const slot=ra[bucket]||{};
+  return slot[role+'Id']===facultyId;
+}
+let toastTimer;
+function toast(msg,duration){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'), duration || Math.min(7000, Math.max(2200, msg.length*60)));
+}
+
+/* ---------------- navigation ---------------- */
+document.querySelectorAll('.navitem').forEach(el=>{
+  el.addEventListener('click',()=>switchView(el.dataset.view));
+});
+function switchView(name){
+  if(state.currentUser){
+    const el=document.querySelector(`.navitem[data-view="${name}"]`);
+    const allowed=el && (el.dataset.roles||'').split(',').includes(state.currentUser.type);
+    if(!allowed) return; // block navigation to views the current role can't access
+  }
+  document.querySelectorAll('.navitem').forEach(n=>n.classList.toggle('active',n.dataset.view===name));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));
+  if(name==='dashboard') renderDashboard();
+  if(name==='faculty') renderFacultyList();
+  if(name==='batches') renderBatchList();
+  if(name==='evaluation') renderEvaluationView();
+  if(name==='reports') renderReportsView();
+  if(name==='settings') renderSettingsView();
+}
+
+/* ================= DASHBOARD ================= */
+function renderDashboard(){
+  const totalStudents=state.batches.reduce((s,b)=>s+(b.students?b.students.length:0),0);
+  document.getElementById('statCards').innerHTML=`
+    <div class="stat-card"><div class="val">${state.batches.length}</div><div class="lbl">Project Batches</div></div>
+    <div class="stat-card"><div class="val">${totalStudents}</div><div class="lbl">Students</div></div>
+    <div class="stat-card"><div class="val">${state.faculty.length}</div><div class="lbl">Faculty Members</div></div>
+    <div class="stat-card"><div class="val">${state.evaluations.length}</div><div class="lbl">Evaluations Recorded</div></div>
+  `;
+  const recent=[...state.batches].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,5);
+  const wrap=document.getElementById('recentBatches');
+  if(!recent.length){ wrap.innerHTML=`<div class="empty-state"><b>No batches yet</b>Create your first project batch to get started.</div>`; return; }
+  wrap.innerHTML=`<div class="table-wrap"><table class="data"><thead><tr><th>Batch Code</th><th>Project Title</th><th>Domain</th><th>Guide</th><th>Students</th></tr></thead><tbody>
+    ${recent.map(b=>`<tr><td><span class="badge-code">${esc(b.batchCode)}</span></td><td>${esc(b.projectTitle)}</td><td>${esc(b.domain)}</td><td>${esc(facultyName(b.guideId))}</td><td>${b.students.length}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+/* ================= FACULTY ================= */
+function facultyName(id){ const f=state.faculty.find(x=>x.id===id); return f?f.name:'—'; }
+
+function renderFacultyList(){
+  const wrap=document.getElementById('facultyListWrap');
+  if(!state.faculty.length){ wrap.innerHTML=`<div class="empty-state"><b>No faculty added</b>Add faculty members and mark them as Guide and/or Evaluator.</div>`; return; }
+  wrap.innerHTML=`<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Emp Code</th><th>Designation</th><th>Roles</th><th>Email</th><th>Mobile</th><th>Login</th><th></th></tr></thead><tbody>
+    ${state.faculty.map(f=>`
+      <tr>
+        <td><b>${esc(f.name)}</b></td>
+        <td><span class="badge-code">${esc(f.empCode||'—')}</span></td>
+        <td>${esc(f.designation)}</td>
+        <td>${f.roles.includes('guide')?'<span class="tag guide">Guide</span> ':''}${f.roles.includes('evaluator')?'<span class="tag evaluator">Evaluator</span>':''}</td>
+        <td>${esc(f.email||'—')}</td>
+        <td>${esc(f.mobile||'—')}</td>
+        <td>${f.passwordHash?'<span class="tag guide">Active</span>':'<span class="tag evaluator" style="background:#f7e6e6;color:#8B2635;">Not set</span>'}</td>
+        <td class="actions-cell">
+          <button class="icon-btn" title="Resend registration email &amp; SMS" onclick="openNotificationDrafts(state.faculty.find(x=>x.id==='${f.id}'))">✉</button>
+          <button class="icon-btn" title="Reset login password" onclick="resetFacultyPassword('${f.id}')">🔑</button>
+          <button class="icon-btn" title="Edit" onclick="openFacultyForm('${f.id}')">✎</button>
+          <button class="icon-btn" title="Delete" onclick="deleteFaculty('${f.id}')">🗑</button>
+        </td>
+      </tr>`).join('')}
+  </tbody></table></div>`;
+}
+function openFacultyForm(id){
+  document.getElementById('facultyId').value=id||'';
+  document.getElementById('facultyDialogTitle').textContent = id?'Edit Faculty':'Add Faculty';
+  if(id){
+    const f=state.faculty.find(x=>x.id===id);
+    document.getElementById('facultyName').value=f.name;
+    document.getElementById('facultyEmpCode').value=f.empCode||'';
+    document.getElementById('facultyDesignation').value=f.designation;
+    document.getElementById('facultyEmail').value=f.email||'';
+    document.getElementById('facultyMobile').value=f.mobile||'';
+    document.getElementById('roleGuide').checked=f.roles.includes('guide');
+    document.getElementById('roleEvaluator').checked=f.roles.includes('evaluator');
+  } else {
+    document.getElementById('facultyName').value='';
+    document.getElementById('facultyEmpCode').value='';
+    document.getElementById('facultyDesignation').value='Assistant Professor';
+    document.getElementById('facultyEmail').value='';
+    document.getElementById('facultyMobile').value='';
+    document.getElementById('roleGuide').checked=false;
+    document.getElementById('roleEvaluator').checked=false;
+  }
+  document.getElementById('facultyDialog').showModal();
+}
+async function saveFaculty(){
+  const name=document.getElementById('facultyName').value.trim();
+  if(!name){ toast('Please enter a name'); return; }
+  const empCode=document.getElementById('facultyEmpCode').value.trim().toUpperCase();
+  if(!empCode){ toast('Please enter an employee code'); return; }
+  if(!/^[A-Za-z0-9]{1,10}$/.test(empCode)){ toast('Employee code must be alphanumeric, up to 10 characters'); return; }
+  const id=document.getElementById('facultyId').value || uid();
+  const isNew=!document.getElementById('facultyId').value;
+  const dup=state.faculty.find(f=>f.empCode===empCode && f.id!==id);
+  if(dup){ toast('Employee code already used by '+dup.name); return; }
+  const email=document.getElementById('facultyEmail').value.trim();
+  if(!email){ toast('Email address is mandatory'); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Please enter a valid email address'); return; }
+  const mobile=document.getElementById('facultyMobile').value.trim();
+  if(!mobile){ toast('Mobile number is mandatory'); return; }
+  if(!/^[0-9]{10}$/.test(mobile)){ toast('Mobile number must be exactly 10 digits'); return; }
+  const roles=[];
+  if(document.getElementById('roleGuide').checked) roles.push('guide');
+  if(document.getElementById('roleEvaluator').checked) roles.push('evaluator');
+  const existing = state.faculty.find(f=>f.id===id);
+  let plainPassword=null, passwordHash = existing ? existing.passwordHash : null;
+  if(isNew){
+    plainPassword=generatePassword();
+    passwordHash=await hashPassword(plainPassword);
+  }
+  const obj={
+    id,name,empCode,
+    designation:document.getElementById('facultyDesignation').value,
+    email,mobile,
+    roles,
+    passwordHash,
+    createdAt: isNew ? new Date().toISOString() : (existing||{}).createdAt || new Date().toISOString()
+  };
+  await putOne('faculty',obj);
+  await loadAll();
+  document.getElementById('facultyDialog').close();
+  renderFacultyList();
+  toast('Faculty saved'+(plainPassword?' — login password: '+plainPassword+' (also sent by email/SMS)':''), plainPassword?8000:2200);
+  if(isNew){
+    // Fire-and-forget: this runs AFTER the save is fully complete and cannot undo it or block the UI.
+    notifyFacultyOfRegistration(obj, plainPassword).catch(err=>console.error('Notification error',err));
+  }
+}
+/* Sends the registration email automatically via EmailJS — no compose window, ever.
+   If EmailJS isn't configured, isn't loaded, or the send fails, this shows a clear
+   error toast explaining why instead of falling back to a mail draft. */
+async function sendRegistrationEmail(f,plainPassword){
+  const s=state.settings;
+  const subject=`Registration Confirmation — ${s.deptName || 'Project Evaluation System'}`;
+  const loginBlock = plainPassword
+    ? `\n\nYour login credentials for the Project Ledger portal:\nEmployee Code: ${f.empCode}\nPassword: ${plainPassword}\n(Please sign in under the "Faculty" tab and change this password if the option is available.)\n`
+    : '';
+  const message=`Dear ${f.name},\n\nYou have been registered on the ${s.collegeName || 'College'} Project Ledger — ${s.deptName || 'Department of CSE'} project evaluation system.\n\nEmployee Code: ${f.empCode}\nDesignation: ${f.designation}\nRegistered Roles: ${(f.roles||[]).map(r=>r==='guide'?'Project Guide':'Evaluator').join(', ')||'—'}${loginBlock}\nYou may be assigned as a Project Guide and/or Evaluator for student project batches this academic year.\n\nRegards,\n${s.coordinator1||'Project Coordinator'}\n${s.deptName || ''}`;
+
+  if(!s.emailServiceId || !s.emailTemplateId || !s.emailPublicKey){
+    toast('Email NOT sent — configure Service ID, Template ID and Public Key in Settings → Automatic Registration Email first.',6000);
+    return;
+  }
+  if(!window.emailjs){
+    toast('Email NOT sent — EmailJS library failed to load (check your internet connection).',6000);
+    return;
+  }
+  try{
+    await emailjs.send(s.emailServiceId, s.emailTemplateId,
+      {to_email:f.email, to_name:f.name, subject, message},
+      {publicKey:s.emailPublicKey});
+    toast('Email sent automatically to '+f.email,4000);
+  }catch(err){
+    console.error('EmailJS send failed',err);
+    const errText=(err && (err.text||err.message))||'send failed';
+    toast('Email NOT sent — '+errText+'. Check Settings → Automatic Registration Email.',6000);
+  }
+}
+/* Sends the registration SMS automatically via Fast2SMS Quick SMS route — no
+   messaging app opens, ever. If not configured or the gateway rejects/blocks the
+   request (e.g. CORS), this shows a clear error toast instead of any fallback. */
+async function sendRegistrationSMS(f,plainPassword){
+  const s=state.settings;
+  if(!f.mobile){ return; } // nothing to send to
+  const loginBit = plainPassword ? ` Login password: ${plainPassword}.` : '';
+  const smsBody=`${s.collegeName||'College'}: Hello ${f.name}, you are registered on the ${s.deptName||'CSE'} Project Ledger (Emp Code: ${f.empCode}). Roles: ${(f.roles||[]).map(r=>r==='guide'?'Guide':'Evaluator').join('/')||'-'}.${loginBit}`;
+  if(!s.smsApiKey){
+    toast('SMS NOT sent — configure the Fast2SMS Authorization Key in Settings → Automatic Registration SMS first.',6000);
+    return;
+  }
+  try{
+    const url=`https://www.fast2sms.com/dev/bulkV2?authorization=${encodeURIComponent(s.smsApiKey)}&message=${encodeURIComponent(smsBody)}&language=english&route=q&numbers=${encodeURIComponent(f.mobile)}`;
+    const res=await fetch(url,{method:'GET'});
+    const data=await res.json().catch(()=>null);
+    if(data && data.return===true){
+      toast('SMS sent automatically to '+f.mobile,4000);
+    } else {
+      throw new Error(data && data.message ? JSON.stringify(data.message) : ('Unexpected gateway response, HTTP '+res.status));
+    }
+  }catch(err){
+    console.error('Fast2SMS send failed',err);
+    const errText=(err && err.message) || 'network/CORS error — the gateway may be blocking direct browser requests';
+    toast('SMS NOT sent — '+errText+'. Check Settings → Automatic Registration SMS.',6000);
+  }
+}
+/* Fires both email and SMS independently — one failing never blocks or affects the other.
+   plainPassword (if given) is only ever used transiently here to include in the message
+   body — it is never itself written to storage; only its hash is stored on the faculty record. */
+async function notifyFacultyOfRegistration(f,plainPassword){
+  await Promise.allSettled([ sendRegistrationEmail(f,plainPassword), sendRegistrationSMS(f,plainPassword) ]);
+}
+/* Manual per-row action: resend without a password (used for general resends, not credential delivery). */
+function openNotificationDrafts(f){
+  notifyFacultyOfRegistration(f).catch(err=>console.error('Notification error',err));
+}
+/* Admin action: generate a brand-new password for a faculty member and resend their credentials. */
+async function resetFacultyPassword(id){
+  const f=state.faculty.find(x=>x.id===id);
+  if(!f) return;
+  if(!confirm(`Generate a new login password for ${f.name} and email/SMS it to them?`)) return;
+  const plainPassword=generatePassword();
+  f.passwordHash=await hashPassword(plainPassword);
+  await putOne('faculty',f);
+  await loadAll();
+  renderFacultyList();
+  toast('New password generated for '+f.name+': '+plainPassword+' (also being sent by email/SMS)', 8000);
+  notifyFacultyOfRegistration(f,plainPassword).catch(err=>console.error('Notification error',err));
+}
+function facultyUsedInBatch(id,b){
+  if(b.guideId===id) return true;
+  const ra=b.reviewAssignments||{};
+  return ['review1','review2'].some(r=> ra[r] && (ra[r].evaluator1Id===id || ra[r].evaluator2Id===id));
+}
+async function deleteFaculty(id){
+  const used=state.batches.some(b=>facultyUsedInBatch(id,b));
+  if(used && !confirm('This faculty member is assigned to one or more batches. Delete anyway?')) return;
+  if(!used && !confirm('Delete this faculty member?')) return;
+  await delOne('faculty',id);
+  await loadAll();
+  renderFacultyList();
+  toast('Faculty deleted');
+}
+
+/* ================= BATCHES ================= */
+function renderBatchList(){
+  const wrap=document.getElementById('batchListWrap');
+  if(!state.batches.length){ wrap.innerHTML=`<div class="empty-state"><b>No project batches yet</b>Click "Add Batch" to register students, guide and evaluators.</div>`; return; }
+  wrap.innerHTML=`<div class="table-wrap"><table class="data"><thead><tr><th>Batch Code</th><th>Project Title</th><th>Domain</th><th>Guide</th><th>Review 1<br>Evaluators</th><th>Review 2<br>Evaluators</th><th>Students</th><th>Status</th><th></th></tr></thead><tbody>
+    ${state.batches.map(b=>{
+      const ra=b.reviewAssignments||{};
+      const r1=ra.review1||{}, r2=ra.review2||{};
+      const r1txt=[facultyName(r1.evaluator1Id),facultyName(r1.evaluator2Id)].filter(n=>n!=='—').join(', ')||'—';
+      const r2txt=[facultyName(r2.evaluator1Id),facultyName(r2.evaluator2Id)].filter(n=>n!=='—').join(', ')||'—';
+      return `
+      <tr>
+        <td><span class="badge-code">${esc(b.batchCode)}</span></td>
+        <td>${esc(b.projectTitle)}</td>
+        <td>${esc(b.domain)}</td>
+        <td>${esc(facultyName(b.guideId))}</td>
+        <td>${esc(r1txt)}</td>
+        <td>${esc(r2txt)}</td>
+        <td>${b.students.length}</td>
+        <td>${b.frozen ? '<span class="tag" style="background:#f7e6e6;color:#8B2635;">🔒 Frozen</span>' : '<span class="tag guide">Open</span>'}</td>
+        <td class="actions-cell">
+          <button class="icon-btn" title="${b.frozen?'Unfreeze (Admin only)':'Freeze final marks'}" onclick="toggleBatchFreeze('${b.id}')">${b.frozen?'🔓':'🔒'}</button>
+          <button class="icon-btn" title="Edit" onclick="openBatchForm('${b.id}')">✎</button>
+          <button class="icon-btn" title="Delete" onclick="deleteBatch('${b.id}')">🗑</button>
+        </td>
+      </tr>`;}).join('')}
+  </tbody></table></div>`;
+}
+async function toggleBatchFreeze(id){
+  const b=state.batches.find(x=>x.id===id);
+  if(!b) return;
+  if(b.frozen){
+    if(!confirm(`Unfreeze "${b.batchCode}"? This will allow evaluation marks to be modified again.`)) return;
+    b.frozen=false;
+    await putOne('batches',b);
+    await loadAll();
+    renderBatchList();
+    toast('Batch unfrozen — marks can be edited again');
+  } else {
+    if(!confirm(`Freeze final marks for "${b.batchCode}"? No one (including you) will be able to modify evaluations for this batch until it is unfrozen.`)) return;
+    b.frozen=true;
+    await putOne('batches',b);
+    await loadAll();
+    renderBatchList();
+    toast('Batch frozen — evaluations are now locked');
+  }
+}
+function facultyOptions(role,selectedId){
+  const list=state.faculty.filter(f=>f.roles.includes(role));
+  let html=`<option value="">— None —</option>`;
+  html+=list.map(f=>`<option value="${f.id}" ${f.id===selectedId?'selected':''}>${esc(f.name)}</option>`).join('');
+  return html;
+}
+function addStudentRow(usn,name){
+  const wrap=document.getElementById('studentRows');
+  const idx=wrap.children.length+1;
+  const row=document.createElement('div');
+  row.className='student-row';
+  row.innerHTML=`<div class="sl">${idx}</div>
+    <input type="text" placeholder="USN" class="stu-usn" value="${esc(usn||'')}">
+    <input type="text" placeholder="Student Name" class="stu-name" value="${esc(name||'')}">
+    <button type="button" class="icon-btn" onclick="this.parentElement.remove(); renumberStudentRows();">✕</button>`;
+  wrap.appendChild(row);
+}
+function renumberStudentRows(){
+  document.querySelectorAll('#studentRows .student-row').forEach((row,i)=>{ row.querySelector('.sl').textContent=i+1; });
+}
+function openBatchForm(id){
+  document.getElementById('batchId').value=id||'';
+  document.getElementById('batchDialogTitle').textContent=id?'Edit Project Batch':'Add Project Batch';
+  const existingBatch = id ? state.batches.find(b=>b.id===id) : null;
+  const ra = existingBatch ? (existingBatch.reviewAssignments||{}) : {};
+  const r1 = ra.review1||{}, r2 = ra.review2||{};
+  document.getElementById('batchGuide').innerHTML=facultyOptions('guide', existingBatch ? existingBatch.guideId : '');
+  document.getElementById('batchR1Eval1').innerHTML=facultyOptions('evaluator', r1.evaluator1Id);
+  document.getElementById('batchR1Eval2').innerHTML=facultyOptions('evaluator', r1.evaluator2Id);
+  document.getElementById('batchR2Eval1').innerHTML=facultyOptions('evaluator', r2.evaluator1Id);
+  document.getElementById('batchR2Eval2').innerHTML=facultyOptions('evaluator', r2.evaluator2Id);
+  document.getElementById('studentRows').innerHTML='';
+  if(id){
+    const b=state.batches.find(x=>x.id===id);
+    document.getElementById('batchCode').value=b.batchCode;
+    document.getElementById('batchCourseCode').value=b.courseCode||'';
+    document.getElementById('batchYear').value=b.academicYear||state.settings.academicYear;
+    document.getElementById('batchTitle').value=b.projectTitle;
+    document.getElementById('batchDomain').value=b.domain;
+    (b.students.length?b.students:[{}]).forEach(s=>addStudentRow(s.usn,s.name));
+  } else {
+    document.getElementById('batchCode').value='';
+    document.getElementById('batchCourseCode').value='';
+    document.getElementById('batchYear').value=state.settings.academicYear||'';
+    document.getElementById('batchTitle').value='';
+    document.getElementById('batchDomain').value='';
+    addStudentRow(); addStudentRow(); addStudentRow(); addStudentRow();
+  }
+  document.getElementById('batchDialog').showModal();
+}
+async function saveBatch(){
+  const batchCode=document.getElementById('batchCode').value.trim();
+  const projectTitle=document.getElementById('batchTitle').value.trim();
+  if(!batchCode || !projectTitle){ toast('Batch code and project title are required'); return; }
+  const r1e1=document.getElementById('batchR1Eval1').value;
+  const r1e2=document.getElementById('batchR1Eval2').value;
+  const r2e1=document.getElementById('batchR2Eval1').value;
+  const r2e2=document.getElementById('batchR2Eval2').value;
+  if(r1e1 && r1e2 && r1e1===r1e2){ toast('Review 1: Evaluator 1 and Evaluator 2 must be different'); return; }
+  if(r2e1 && r2e2 && r2e1===r2e2){ toast('Review 2: Evaluator 1 and Evaluator 2 must be different'); return; }
+  const students=[];
+  document.querySelectorAll('#studentRows .student-row').forEach(row=>{
+    const usn=row.querySelector('.stu-usn').value.trim();
+    const name=row.querySelector('.stu-name').value.trim();
+    if(usn||name) students.push({id: (row.dataset.sid || uid()), usn, name});
+  });
+  const id=document.getElementById('batchId').value || uid();
+  const existing = document.getElementById('batchId').value ? state.batches.find(b=>b.id===id) : null;
+  // preserve student ids where possible by matching usn to keep evaluation links stable
+  const finalStudents = students.map(s=>{
+    const prev = existing && existing.students.find(p=>p.usn===s.usn && s.usn);
+    return prev ? {id:prev.id, usn:s.usn, name:s.name} : s;
+  });
+  const obj={
+    id,batchCode,
+    courseCode:document.getElementById('batchCourseCode').value.trim(),
+    academicYear:document.getElementById('batchYear').value.trim(),
+    projectTitle,
+    domain:document.getElementById('batchDomain').value.trim(),
+    guideId:document.getElementById('batchGuide').value,
+    reviewAssignments:{
+      review1:{evaluator1Id:r1e1, evaluator2Id:r1e2},
+      review2:{evaluator1Id:r2e1, evaluator2Id:r2e2}
+    },
+    students:finalStudents,
+    createdAt: existing? existing.createdAt : new Date().toISOString()
+  };
+  await putOne('batches',obj);
+  await loadAll();
+  document.getElementById('batchDialog').close();
+  renderBatchList();
+  toast('Batch saved');
+}
+async function deleteBatch(id){
+  if(!confirm('Delete this batch and all its recorded evaluations?')) return;
+  await delOne('batches',id);
+  const evals=state.evaluations.filter(e=>e.batchId===id);
+  for(const e of evals) await delOne('evaluations',e.id);
+  await loadAll();
+  renderBatchList();
+  toast('Batch deleted');
+}
+
+/* ================= EVALUATION ================= */
+function renderEvaluationView(){
+  const isFaculty=state.currentUser && state.currentUser.type==='faculty';
+  const batches = isFaculty ? facultyAccessList(state.currentUser.facultyId) : state.batches;
+  const sel=document.getElementById('evalBatchSelect');
+  sel.innerHTML = batches.length
+    ? batches.map(b=>`<option value="${b.id}">${esc(b.batchCode)} — ${esc(b.projectTitle)}</option>`).join('')
+    : `<option value="">${isFaculty?'No batches assigned to you yet':'No batches available'}</option>`;
+  document.getElementById('evalDate').value=todayISO();
+  if(batches.length) onEvalBatchChange();
+  else { document.getElementById('evalMarksArea').innerHTML=`<div class="empty-state"><b>${isFaculty?'No assignments yet':'No batches yet'}</b>${isFaculty?'You have not been assigned as Guide or Evaluator for any batch yet.':'Create a project batch first.'}</div>`; document.getElementById('evalHistoryWrap').innerHTML=''; }
+}
+function evalKey(batchId,reviewName,role){ return batchId+'::'+reviewName+'::'+role; }
+function reviewBucket(reviewName){
+  if(!reviewName) return null;
+  if(reviewName.includes('Review 1')) return 'review1';
+  if(reviewName.includes('Review 2')) return 'review2';
+  return null;
+}
+function currentReviewName(){
+  const sel=document.getElementById('evalReviewSelect');
+  return sel.value==='__custom__' ? document.getElementById('evalReviewCustom').value.trim() : sel.value;
+}
+const ALL_REVIEW_OPTIONS=['Phase I - Review 1','Phase I - Review 2','Phase II - Review 1','Phase II - Review 2','Final Viva-Voce'];
+function onEvalBatchChange(){
+  const isFaculty=state.currentUser && state.currentUser.type==='faculty';
+  const batchId=document.getElementById('evalBatchSelect').value;
+  const batch=state.batches.find(b=>b.id===batchId);
+  const roleSel=document.getElementById('evalRoleSelect');
+  if(isFaculty && batch){
+    // Only offer roles this faculty actually holds for this batch.
+    const heldRoles=facultyRolesInBatch(state.currentUser.facultyId,batch); // e.g. ['guide','evaluator1@review1']
+    const opts=[];
+    if(heldRoles.includes('guide')) opts.push(`<option value="guide">Guide</option>`);
+    if(heldRoles.some(r=>r.startsWith('evaluator1'))) opts.push(`<option value="evaluator1">Evaluator 1</option>`);
+    if(heldRoles.some(r=>r.startsWith('evaluator2'))) opts.push(`<option value="evaluator2">Evaluator 2</option>`);
+    roleSel.innerHTML = opts.join('') || `<option value="">Not assigned</option>`;
+  } else {
+    roleSel.innerHTML = `<option value="evaluator1">Evaluator 1</option><option value="evaluator2">Evaluator 2</option><option value="guide">Guide</option>`;
+  }
+  onEvalReviewOrRoleChange();
+  renderEvalHistory();
+}
+document.getElementById('evalReviewSelect').addEventListener('change',()=>{
+  document.getElementById('evalReviewCustom').style.display = document.getElementById('evalReviewSelect').value==='__custom__' ? 'block':'none';
+});
+function populateReviewStageOptions(batch,role){
+  const isFaculty=state.currentUser && state.currentUser.type==='faculty';
+  const reviewSel=document.getElementById('evalReviewSelect');
+  const prevVal=reviewSel.value;
+  let options=ALL_REVIEW_OPTIONS;
+  if(isFaculty && role!=='guide'){
+    // Evaluators only see the review stage(s) matching the bucket they're actually assigned to.
+    const ra=(batch&&batch.reviewAssignments)||{};
+    const allowedBuckets=['review1','review2'].filter(bkt=> (ra[bkt]||{})[role+'Id']===state.currentUser.facultyId);
+    options=ALL_REVIEW_OPTIONS.filter(name=>allowedBuckets.includes(reviewBucket(name)));
+  }
+  reviewSel.innerHTML = options.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('') + `<option value="__custom__">Custom…</option>`;
+  reviewSel.value = options.includes(prevVal) ? prevVal : (options[0]||'__custom__');
+  document.getElementById('evalReviewCustom').style.display = reviewSel.value==='__custom__' ? 'block':'none';
+}
+function onEvalReviewOrRoleChange(){
+  const isFaculty=state.currentUser && state.currentUser.type==='faculty';
+  const batchId=document.getElementById('evalBatchSelect').value;
+  const batch=state.batches.find(b=>b.id===batchId);
+  const role=document.getElementById('evalRoleSelect').value;
+  if(!batch || !role){ document.getElementById('evalMarksArea').innerHTML=''; document.getElementById('evalFrozenBanner').innerHTML=''; return; }
+  populateReviewStageOptions(batch,role);
+  const reviewName=currentReviewName();
+  // auto-fill evaluator name from assignment (guide is project-level; evaluators are assigned per Review 1 / Review 2)
+  let idFor=null;
+  if(role==='guide'){ idFor=batch.guideId; }
+  else{
+    const bucket=reviewBucket(reviewName);
+    const ra=batch.reviewAssignments||{};
+    idFor = bucket && ra[bucket] ? ra[bucket][role+'Id'] : null;
+  }
+  const existing = reviewName ? state.evaluations.find(e=>e.id===evalKey(batchId,reviewName,role)) : null;
+  const nameField=document.getElementById('evalEvaluatorName');
+  nameField.value = isFaculty ? state.currentUser.name : (existing ? existing.evaluatorName : (facultyName(idFor)!=='—'?facultyName(idFor):''));
+  nameField.readOnly = isFaculty; // faculty evaluate under their own logged-in identity only
+  document.getElementById('evalRemarks').value = existing ? (existing.remarks||'') : '';
+  document.getElementById('evalDate').value = existing ? existing.date : todayISO();
+
+  const frozenBanner=document.getElementById('evalFrozenBanner');
+  const saveBtn=document.getElementById('evalSaveBtn');
+  frozenBanner.innerHTML = batch.frozen
+    ? `<div class="login-error show" style="margin-bottom:14px;">🔒 This batch's marks are <b>frozen</b>. ${state.currentUser && state.currentUser.type==='admin' ? 'Unfreeze it from the Project Batches tab to make changes.' : 'Contact your coordinator if a correction is needed.'}</div>`
+    : '';
+  saveBtn.disabled = !!batch.frozen;
+  document.getElementById('evalRemarks').disabled = !!batch.frozen;
+
+  if(!batch.students.length){ document.getElementById('evalMarksArea').innerHTML=`<div class="empty-state"><b>No students in this batch</b>Add students from the Batches tab.</div>`; return; }
+  if(isFaculty && !facultyCanEvaluate(state.currentUser.facultyId,batch,reviewName,role)){
+    document.getElementById('evalMarksArea').innerHTML=`<div class="empty-state"><b>Not authorized</b>You are not assigned to evaluate this batch for this review stage.</div>`;
+    return;
+  }
+
+  const lockedAttrs = batch.frozen ? 'disabled' : '';
+  document.getElementById('evalMarksArea').innerHTML=`<div class="table-wrap" style="margin:16px 0;"><table class="marks">
+    <thead><tr><th>Sl.No</th><th>USN</th><th>Student Name</th>${CRITERIA.map(c=>`<th>${c.label}<br>(${c.max})</th>`).join('')}<th>Total (${CRIT_TOTAL})</th></tr></thead>
+    <tbody>
+      ${batch.students.map((s,i)=>{
+        const prev = existing && existing.scores && existing.scores[s.id];
+        return `<tr data-sid="${s.id}">
+          <td>${i+1}</td><td class="badge-code" style="font-size:11px;">${esc(s.usn)}</td><td>${esc(s.name)}</td>
+          ${CRITERIA.map(c=>`<td><input type="number" min="0" max="${c.max}" step="0.5" class="crit-input" data-key="${c.key}" data-max="${c.max}" value="${prev?prev[c.key]??'':''}" oninput="clampAndTotal(this)" ${lockedAttrs}></td>`).join('')}
+          <td class="total-cell" data-total>${prev?prev.total??0:0}</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table></div>`;
+}
+function clampAndTotal(input){
+  let v=parseFloat(input.value);
+  const max=parseFloat(input.dataset.max);
+  if(isNaN(v)) v='';
+  else if(v<0) v=0; else if(v>max) v=max;
+  input.value=v;
+  const row=input.closest('tr');
+  let total=0;
+  row.querySelectorAll('.crit-input').forEach(i=>{ total += parseFloat(i.value)||0; });
+  row.querySelector('[data-total]').textContent = total;
+}
+async function saveEvaluation(){
+  const batchId=document.getElementById('evalBatchSelect').value;
+  const batch=state.batches.find(b=>b.id===batchId);
+  if(!batch){ toast('Select a batch first'); return; }
+  if(batch.frozen){
+    toast('This batch is frozen — an administrator must unfreeze it before any evaluation can be modified.',6000);
+    return;
+  }
+  const role=document.getElementById('evalRoleSelect').value;
+  const reviewName=currentReviewName();
+  if(!reviewName){ toast('Enter a review stage name'); return; }
+  if(state.currentUser && state.currentUser.type==='faculty' && !facultyCanEvaluate(state.currentUser.facultyId,batch,reviewName,role)){
+    toast('You are not authorized to save an evaluation for this batch / review stage / role.',5000);
+    return;
+  }
+  const scores={};
+  document.querySelectorAll('#evalMarksArea tbody tr').forEach(row=>{
+    const sid=row.dataset.sid;
+    const rec={};
+    let total=0;
+    row.querySelectorAll('.crit-input').forEach(inp=>{ const v=parseFloat(inp.value)||0; rec[inp.dataset.key]=v; total+=v; });
+    rec.total=total;
+    scores[sid]=rec;
+  });
+  const obj={
+    id:evalKey(batchId,reviewName,role),
+    batchId,reviewName,evaluatorRole:role,
+    evaluatorName:document.getElementById('evalEvaluatorName').value.trim(),
+    date:document.getElementById('evalDate').value||todayISO(),
+    remarks:document.getElementById('evalRemarks').value.trim(),
+    scores
+  };
+  await putOne('evaluations',obj);
+  await loadAll();
+  renderEvalHistory();
+  toast('Evaluation saved for '+ROLE_LABEL[role]+' — '+reviewName);
+}
+function renderEvalHistory(){
+  const isFaculty=state.currentUser && state.currentUser.type==='faculty';
+  const batchId=document.getElementById('evalBatchSelect').value;
+  const batch=state.batches.find(b=>b.id===batchId);
+  const wrap=document.getElementById('evalHistoryWrap');
+  let list=state.evaluations.filter(e=>e.batchId===batchId).sort((a,b)=>a.reviewName.localeCompare(b.reviewName));
+  if(!list.length){ wrap.innerHTML=`<div class="empty-state">No evaluations recorded for this batch yet.</div>`; return; }
+  wrap.innerHTML=`<div class="table-wrap"><table class="data"><thead><tr><th>Review Stage</th><th>Role</th><th>Evaluator</th><th>Date</th><th>Students Scored</th><th></th></tr></thead><tbody>
+  ${list.map(e=>{
+    const canEdit = !isFaculty || (batch && facultyCanEvaluate(state.currentUser.facultyId,batch,e.reviewName,e.evaluatorRole));
+    return `<tr>
+    <td>${esc(e.reviewName)}</td>
+    <td><span class="tag ${e.evaluatorRole==='guide'?'guide':'evaluator'}">${ROLE_LABEL[e.evaluatorRole]}</span></td>
+    <td>${esc(e.evaluatorName||'—')}</td>
+    <td>${esc(e.date)}</td>
+    <td>${Object.keys(e.scores||{}).length}</td>
+    <td class="actions-cell">
+      ${canEdit ? `<button class="icon-btn" title="Load into form" onclick="loadEvaluation('${e.id}')">✎</button>` : ''}
+      ${!isFaculty ? `<button class="icon-btn" title="Delete" onclick="deleteEvaluation('${e.id}')">🗑</button>` : ''}
+    </td>
+  </tr>`;}).join('')}
+  </tbody></table></div>`;
+}
+function loadEvaluation(id){
+  const e=state.evaluations.find(x=>x.id===id);
+  if(!e) return;
+  document.getElementById('evalBatchSelect').value=e.batchId;
+  const opts=[...document.getElementById('evalReviewSelect').options].map(o=>o.value);
+  if(opts.includes(e.reviewName)){ document.getElementById('evalReviewSelect').value=e.reviewName; document.getElementById('evalReviewCustom').style.display='none'; }
+  else { document.getElementById('evalReviewSelect').value='__custom__'; document.getElementById('evalReviewCustom').style.display='block'; document.getElementById('evalReviewCustom').value=e.reviewName; }
+  document.getElementById('evalRoleSelect').value=e.evaluatorRole;
+  onEvalReviewOrRoleChange();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+async function deleteEvaluation(id){
+  const e=state.evaluations.find(x=>x.id===id);
+  const batch=e && state.batches.find(b=>b.id===e.batchId);
+  if(batch && batch.frozen){ toast('This batch is frozen — unfreeze it from Project Batches before deleting evaluations.',5000); return; }
+  if(!confirm('Delete this evaluation record?')) return;
+  await delOne('evaluations',id);
+  await loadAll();
+  renderEvalHistory();
+  toast('Evaluation deleted');
+}
+
+/* ================= REPORTS ================= */
+function switchReportTab(tab){
+  document.querySelectorAll('.subtab').forEach(t=>t.classList.toggle('active',t.dataset.rtab===tab));
+  document.getElementById('rtab-consolidated').style.display = tab==='consolidated'?'block':'none';
+  document.getElementById('rtab-individual').style.display = tab==='individual'?'block':'none';
+}
+function renderReportsView(){
+  const isFaculty=state.currentUser && state.currentUser.type==='faculty';
+  const batches = isFaculty ? facultyAccessList(state.currentUser.facultyId) : state.batches;
+  const opts = batches.length ? batches.map(b=>`<option value="${b.id}">${esc(b.batchCode)} — ${esc(b.projectTitle)}</option>`).join('') : `<option value="">${isFaculty?'No batches assigned to you':'No batches'}</option>`;
+  document.getElementById('repBatchSelect1').innerHTML=opts;
+  document.getElementById('repBatchSelect2').innerHTML=opts;
+  populateReportReviewOptions();
+  populateStudentOptions();
+}
+function populateReportReviewOptions(){
+  const batchId=document.getElementById('repBatchSelect1').value;
+  const reviews=[...new Set(state.evaluations.filter(e=>e.batchId===batchId).map(e=>e.reviewName))];
+  document.getElementById('repReviewSelect1').innerHTML = reviews.length
+    ? reviews.map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join('')
+    : `<option value="">No evaluations recorded</option>`;
+}
+function populateStudentOptions(){
+  const batchId=document.getElementById('repBatchSelect2').value;
+  const batch=state.batches.find(b=>b.id===batchId);
+  document.getElementById('repStudentSelect').innerHTML = batch && batch.students.length
+    ? batch.students.map(s=>`<option value="${s.id}">${esc(s.usn)} — ${esc(s.name)}</option>`).join('')
+    : `<option value="">No students</option>`;
+}
+const ATME_LOGO_URL='https://atme.edu.in/__l5e/assets-v1/ae1f959a-c0e6-46b5-9744-72955ac557f9/atme-logo.png';
+function fallbackEmblemSVG(cls){
+  return `<svg class="${cls}" viewBox="0 0 48 48" fill="none"><path d="M24 3 L44 11 V22 C44 34 36 43 24 46 C12 43 4 34 4 22 V11 Z" fill="#16233F" stroke="#A9792C" stroke-width="1.5"/><path d="M24 12 L34 17 V25 C34 32 30 37 24 39 C18 37 14 32 14 25 V17 Z" fill="none" stroke="#A9792C" stroke-width="1.2"/></svg>`;
+}
+function handleLogoError(img,cls){ img.outerHTML=fallbackEmblemSVG(cls); }
+function letterheadHTML(titleLine,subLine){
+  const s=state.settings;
+  const useLogo = s.useAtmeLogo!==false;
+  const mark = useLogo
+    ? `<img src="${ATME_LOGO_URL}" alt="ATME College of Engineering" class="lh-emblem" style="object-fit:contain;background:#fff;border-radius:4px;" onerror="handleLogoError(this,'lh-emblem')">`
+    : fallbackEmblemSVG('lh-emblem');
+  return `<div class="lh-top">
+    ${mark}
+    <div><div class="lh-college">${esc(s.collegeName)}</div><div class="lh-dept">${esc(s.deptName)} · Academic Year ${esc(s.academicYear)}</div></div>
+  </div>
+  <div class="lh-title"><h2>${esc(titleLine)}</h2><div class="sub">${esc(subLine)}</div></div>`;
+}
+function signBlock(batch, eval1Name, eval2Name){
+  const s=state.settings;
+  return `<div class="sign-grid">
+    <div class="sign">${esc(facultyName(batch.guideId))}<br><span style="font-weight:400;">Guide</span></div>
+    <div class="sign">${esc(eval1Name||'—')}<br><span style="font-weight:400;">Evaluator 1</span></div>
+    <div class="sign">${esc(eval2Name||'—')}<br><span style="font-weight:400;">Evaluator 2</span></div>
+  </div>
+  <div class="sign-foot">
+    <div><b>${esc(s.coordinator1||'Project Coordinator')}</b>${s.coordinator2?'<br><b>'+esc(s.coordinator2)+'</b>':''}<br><span style="color:var(--muted);">Project Coordinator(s)</span></div>
+    <div style="text-align:right;"><b>${esc(s.hod||'HOD')}</b><br><span style="color:var(--muted);">Head of Department</span></div>
+  </div>`;
+}
+function assignedEvaluatorName(batch,reviewName,role){
+  const bucket=reviewBucket(reviewName);
+  const ra=batch.reviewAssignments||{};
+  const id = bucket && ra[bucket] ? ra[bucket][role+'Id'] : null;
+  return id ? facultyName(id) : null;
+}
+function generateConsolidatedReport(){
+  const batchId=document.getElementById('repBatchSelect1').value;
+  const reviewName=document.getElementById('repReviewSelect1').value;
+  const batch=state.batches.find(b=>b.id===batchId);
+  const target=document.getElementById('reportPreviewWrap');
+  if(!batch || !reviewName){ target.innerHTML=`<div id="reportPreview"><div class="empty-state"><b>Nothing to show</b>Select a batch with recorded evaluations.</div></div>`; return; }
+  const e1=state.evaluations.find(e=>e.id===evalKey(batchId,reviewName,'evaluator1'));
+  const e2=state.evaluations.find(e=>e.id===evalKey(batchId,reviewName,'evaluator2'));
+  const eg=state.evaluations.find(e=>e.id===evalKey(batchId,reviewName,'guide'));
+  const rows=batch.students.map((s,i)=>{
+    const t1=e1&&e1.scores[s.id]?e1.scores[s.id].total:null;
+    const t2=e2&&e2.scores[s.id]?e2.scores[s.id].total:null;
+    const tg=eg&&eg.scores[s.id]?eg.scores[s.id].total:null;
+    const vals=[t1,t2,tg].filter(v=>v!=null);
+    const avg=vals.length? (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2) : '—';
+    return `<tr><td>${i+1}</td><td class="left">${esc(s.usn)}</td><td class="left">${esc(s.name)}</td>
+      <td>${t1!=null?t1:'—'}</td><td>${t2!=null?t2:'—'}</td><td>${tg!=null?tg:'—'}</td><td><b>${avg}</b></td></tr>`;
+  }).join('');
+  const eval1Name = (e1 && e1.evaluatorName) || assignedEvaluatorName(batch,reviewName,'evaluator1');
+  const eval2Name = (e2 && e2.evaluatorName) || assignedEvaluatorName(batch,reviewName,'evaluator2');
+  target.innerHTML=`<div id="reportPreview">
+    ${letterheadHTML('Consolidated Evaluation Report', reviewName + (batch.courseCode?' · '+batch.courseCode:''))}
+    <div class="meta-grid">
+      <div><b>Batch Code:</b> ${esc(batch.batchCode)}</div><div><b>Domain:</b> ${esc(batch.domain)}</div>
+      <div><b>Project Title:</b> ${esc(batch.projectTitle)}</div><div><b>Guide:</b> ${esc(facultyName(batch.guideId))}</div>
+      <div><b>Evaluator 1:</b> ${esc(eval1Name||'—')}</div><div><b>Evaluator 2:</b> ${esc(eval2Name||'—')}</div>
+    </div>
+    <table class="report-table"><thead><tr><th>Sl.No</th><th>USN</th><th>Student Name</th><th>Evaluator 1<br>(${CRIT_TOTAL})</th><th>Evaluator 2<br>(${CRIT_TOTAL})</th><th>Guide<br>(${CRIT_TOTAL})</th><th>Average<br>(${CRIT_TOTAL})</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Report generated on ${new Date().toLocaleDateString()}${batch.frozen ? ' · <b style="color:var(--crimson);">FINAL — marks frozen</b>' : ''}</div>
+    ${signBlock(batch, eval1Name, eval2Name)}
+  </div>`;
+}
+function generateIndividualReport(){
+  const batchId=document.getElementById('repBatchSelect2').value;
+  const studentId=document.getElementById('repStudentSelect').value;
+  const batch=state.batches.find(b=>b.id===batchId);
+  const target=document.getElementById('reportPreviewWrap2');
+  if(!batch || !studentId){ target.innerHTML=`<div id="reportPreview"><div class="empty-state"><b>Nothing to show</b>Select a batch and student.</div></div>`; return; }
+  const student=batch.students.find(s=>s.id===studentId);
+  const reviews=[...new Set(state.evaluations.filter(e=>e.batchId===batchId).map(e=>e.reviewName))].sort();
+  let reviewBlocks='';
+  const reviewAverages=[];
+  reviews.forEach(reviewName=>{
+    const roles=['evaluator1','evaluator2','guide'];
+    let rowsHTML=''; let anyScore=false; const totals=[];
+    roles.forEach(role=>{
+      const ev=state.evaluations.find(e=>e.id===evalKey(batchId,reviewName,role));
+      const rec = ev && ev.scores[studentId];
+      if(rec){ anyScore=true; totals.push(rec.total); }
+      rowsHTML+=`<tr><td class="left">${ROLE_LABEL[role]}${ev&&ev.evaluatorName?' — '+esc(ev.evaluatorName):''}</td>
+        ${CRITERIA.map(c=>`<td>${rec?rec[c.key]:'—'}</td>`).join('')}
+        <td><b>${rec?rec.total:'—'}</b></td></tr>`;
+    });
+    if(!anyScore) return;
+    const avg = totals.length ? (totals.reduce((a,b)=>a+b,0)/totals.length).toFixed(2) : '—';
+    reviewAverages.push(parseFloat(avg));
+    const remarks=roles.map(role=>{
+      const ev=state.evaluations.find(e=>e.id===evalKey(batchId,reviewName,role));
+      return ev && ev.remarks ? `<div class="remark-line"><b>${ROLE_LABEL[role]}:</b> ${esc(ev.remarks)}</div>` : '';
+    }).join('');
+    reviewBlocks+=`<div class="review-block"><h4>${esc(reviewName)}</h4>
+      <table class="report-table"><thead><tr><th class="left">Evaluator</th>${CRITERIA.map(c=>`<th>${c.label}<br>(${c.max})</th>`).join('')}<th>Total<br>(${CRIT_TOTAL})</th></tr></thead>
+      <tbody>${rowsHTML}<tr class="avg-row"><td class="left">Average</td><td colspan="${CRITERIA.length}"></td><td>${avg}</td></tr></tbody></table>
+      ${remarks}
+    </div>`;
+  });
+  if(!reviewBlocks) reviewBlocks=`<div class="empty-state">No evaluations recorded yet for this student.</div>`;
+  const overall = reviewAverages.length ? (reviewAverages.reduce((a,b)=>a+b,0)/reviewAverages.length).toFixed(2) : '—';
+  target.innerHTML=`<div id="reportPreview">
+    ${letterheadHTML('Individual Student Evaluation Report', batch.courseCode||'')}
+    <div class="meta-grid">
+      <div><b>Student Name:</b> ${esc(student.name)}</div><div><b>USN:</b> ${esc(student.usn)}</div>
+      <div><b>Batch Code:</b> ${esc(batch.batchCode)}</div><div><b>Project Title:</b> ${esc(batch.projectTitle)}</div>
+      <div><b>Domain:</b> ${esc(batch.domain)}</div><div><b>Guide:</b> ${esc(facultyName(batch.guideId))}</div>
+    </div>
+    ${reviewBlocks}
+    <div class="meta-grid" style="margin-top:4px;"><div><b>Overall Average across all reviews:</b> ${overall} / ${CRIT_TOTAL}</div><div><b>Report generated:</b> ${new Date().toLocaleDateString()}${batch.frozen ? ' · <b style="color:var(--crimson);">FINAL — marks frozen</b>' : ''}</div></div>
+    ${signBlock(batch, assignedEvaluatorName(batch,'Review 1','evaluator1')||assignedEvaluatorName(batch,'Review 2','evaluator1'), assignedEvaluatorName(batch,'Review 1','evaluator2')||assignedEvaluatorName(batch,'Review 2','evaluator2'))}
+  </div>`;
+}
+function printReport(){ window.print(); }
+function exportConsolidatedCSV(){
+  const preview=document.querySelector('#reportPreviewWrap #reportPreview table.report-table');
+  if(!preview){ toast('Generate a report first'); return; }
+  let csv=[];
+  preview.querySelectorAll('tr').forEach(tr=>{
+    const cells=[...tr.children].map(td=>'"'+td.textContent.trim().replace(/"/g,'""')+'"');
+    csv.push(cells.join(','));
+  });
+  const blob=new Blob([csv.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='consolidated_report.csv';
+  a.click();
+}
+
+/* ================= SETTINGS ================= */
+function renderSettingsView(){
+  const s=state.settings;
+  document.getElementById('setCollege').value=s.collegeName;
+  document.getElementById('setDept').value=s.deptName;
+  document.getElementById('setYear').value=s.academicYear;
+  document.getElementById('setCoord1').value=s.coordinator1;
+  document.getElementById('setCoord2').value=s.coordinator2;
+  document.getElementById('setHod').value=s.hod;
+  document.getElementById('setUseLogo').checked = s.useAtmeLogo!==false;
+  document.getElementById('setEmailServiceId').value=s.emailServiceId||'';
+  document.getElementById('setEmailTemplateId').value=s.emailTemplateId||'';
+  document.getElementById('setEmailPublicKey').value=s.emailPublicKey||'';
+  document.getElementById('setSmsApiKey').value=s.smsApiKey||'';
+  renderFileSyncStatus();
+}
+async function saveEmailIntegration(){
+  const obj={...state.settings,
+    emailServiceId:document.getElementById('setEmailServiceId').value.trim(),
+    emailTemplateId:document.getElementById('setEmailTemplateId').value.trim(),
+    emailPublicKey:document.getElementById('setEmailPublicKey').value.trim()
+  };
+  await putOne('settings',obj);
+  await loadAll();
+  toast('Email settings saved');
+}
+async function sendTestEmail(){
+  const email=document.getElementById('testEmailAddr').value.trim();
+  const status=document.getElementById('testEmailStatus');
+  if(!email){ status.textContent='Enter a test email address first.'; return; }
+  status.textContent='Sending…';
+  await sendRegistrationEmail({name:'Test User',email,empCode:'TEST01',designation:'Faculty',roles:['guide','evaluator']});
+  status.textContent='Check the toast message above and your inbox (and spam folder).';
+}
+async function saveSmsIntegration(){
+  const obj={...state.settings,
+    smsApiKey:document.getElementById('setSmsApiKey').value.trim()
+  };
+  await putOne('settings',obj);
+  await loadAll();
+  toast('SMS settings saved');
+}
+async function sendTestSMS(){
+  const mobile=document.getElementById('testMobileAddr').value.trim();
+  const status=document.getElementById('testSmsStatus');
+  if(!mobile){ status.textContent='Enter a test mobile number first.'; return; }
+  if(!/^[0-9]{10}$/.test(mobile)){ status.textContent='Mobile number must be exactly 10 digits.'; return; }
+  status.textContent='Sending…';
+  await sendRegistrationSMS({name:'Test User',mobile,empCode:'TEST01',designation:'Faculty',roles:['guide','evaluator']});
+  status.textContent='Check the toast message above and your phone.';
+}
+async function changeAdminPassword(){
+  const pw1=document.getElementById('setNewAdminPw').value;
+  const pw2=document.getElementById('setNewAdminPw2').value;
+  if(!pw1 || pw1.length<4){ toast('Password must be at least 4 characters'); return; }
+  if(pw1!==pw2){ toast('Passwords do not match'); return; }
+  const obj={...state.settings, adminPasswordHash: await hashPassword(pw1)};
+  await putOne('settings',obj);
+  await loadAll();
+  document.getElementById('setNewAdminPw').value='';
+  document.getElementById('setNewAdminPw2').value='';
+  toast('Administrator password changed');
+}
+async function saveSettings(){
+  const obj={
+    ...state.settings,
+    id:'config',
+    collegeName:document.getElementById('setCollege').value.trim(),
+    deptName:document.getElementById('setDept').value.trim(),
+    academicYear:document.getElementById('setYear').value.trim(),
+    coordinator1:document.getElementById('setCoord1').value.trim(),
+    coordinator2:document.getElementById('setCoord2').value.trim(),
+    hod:document.getElementById('setHod').value.trim(),
+    useAtmeLogo:document.getElementById('setUseLogo').checked
+  };
+  await putOne('settings',obj);
+  await loadAll();
+  const sidebarLogo=document.getElementById('sidebarLogo');
+  if(sidebarLogo && sidebarLogo.tagName==='IMG'){ sidebarLogo.style.display = obj.useAtmeLogo ? '' : 'none'; }
+  toast('Settings saved');
+}
+async function exportAllData(){
+  const data={batches:state.batches,faculty:state.faculty,evaluations:state.evaluations,settings:state.settings,exportedAt:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='project_ledger_backup_'+todayISO()+'.json';
+  a.click();
+}
+async function importAllData(evt){
+  const file=evt.target.files[0];
+  if(!file) return;
+  try{
+    const text=await file.text();
+    const data=JSON.parse(text);
+    if(!confirm('Importing will merge/overwrite records with matching IDs. Continue?')) { evt.target.value=''; return; }
+    for(const b of (data.batches||[])) await putOne('batches',b);
+    for(const f of (data.faculty||[])) await putOne('faculty',f);
+    for(const e of (data.evaluations||[])) await putOne('evaluations',e);
+    if(data.settings) await putOne('settings',data.settings);
+    await loadAll();
+    toast('Backup imported');
+    switchView('dashboard');
+  }catch(err){ alert('Invalid backup file: '+err.message); }
+  evt.target.value='';
+}
+async function clearAllData(){
+  if(!confirm('This will permanently delete ALL batches, faculty and evaluations from this device. Continue?')) return;
+  if(!confirm('Are you absolutely sure? This cannot be undone.')) return;
+  await clearStore('batches'); await clearStore('faculty'); await clearStore('evaluations');
+  await loadAll();
+  switchView('dashboard');
+  toast('All data cleared');
+}
+
+/* ================= FILE-BACKED STORAGE (OneDrive-compatible) =================
+   Uses the File System Access API (Chrome/Edge only — not supported in Firefox/Safari)
+   to keep a real .json file on disk in sync with this app's data. Point that file at
+   a OneDrive-synced folder and every computer that connects to the same file sees the
+   same data — the file itself is the source of truth, not any one browser's storage.
+   Caveat: if two people edit from two different computers within the same OneDrive
+   sync window, the last one to save wins — there is no real-time merge/conflict logic. */
+function fileApiSupported(){ return 'showSaveFilePicker' in window; }
+function buildExportPayload(){
+  return {batches:state.batches,faculty:state.faculty,evaluations:state.evaluations,settings:state.settings,exportedAt:new Date().toISOString()};
+}
+async function adoptPayloadAsSourceOfTruth(data){
+  await clearStore('batches'); await clearStore('faculty'); await clearStore('evaluations');
+  for(const b of (data.batches||[])) await putOne('batches',b);
+  for(const f of (data.faculty||[])) await putOne('faculty',f);
+  for(const e of (data.evaluations||[])) await putOne('evaluations',e);
+  if(data.settings) await putOne('settings',data.settings);
+}
+async function connectNewDataFile(){
+  if(!fileApiSupported()){ toast('Your browser doesn\'t support direct file saving — use Export/Import below instead, or switch to Chrome/Edge.',6000); return; }
+  try{
+    const handle=await window.showSaveFilePicker({suggestedName:'project-ledger-data.json',types:[{description:'Project Ledger Data',accept:{'application/json':['.json']}}]});
+    const writable=await handle.createWritable();
+    await writable.write(JSON.stringify(buildExportPayload(),null,2));
+    await writable.close();
+    await putOne('fileHandle',{id:'main',handle});
+    state.fileHandle=handle;
+    renderFileSyncStatus();
+    renderSidebarFileWidget();
+    renderFileConnectDialogStatus();
+    toast('New data file created — save it inside your OneDrive folder for it to sync.',5000);
+  }catch(err){ if(err.name!=='AbortError'){ console.error(err); toast('Could not create file: '+err.message,5000); } }
+}
+async function connectExistingDataFile(){
+  if(!fileApiSupported()){ toast('Your browser doesn\'t support direct file opening — use Export/Import below instead, or switch to Chrome/Edge.',6000); return; }
+  try{
+    const [handle]=await window.showOpenFilePicker({types:[{description:'Project Ledger Data',accept:{'application/json':['.json']}}]});
+    const file=await handle.getFile();
+    const text=await file.text();
+    const data=JSON.parse(text);
+    if(!confirm('This will replace all data currently in this browser with the contents of that file. Continue?')) return;
+    await adoptPayloadAsSourceOfTruth(data);
+    await putOne('fileHandle',{id:'main',handle});
+    state.fileHandle=handle;
+    await loadAll();
+    renderFileSyncStatus();
+    renderSidebarFileWidget();
+    renderFileConnectDialogStatus();
+    const dlg=document.getElementById('fileConnectDialog');
+    if(dlg.open) dlg.close();
+    toast('Connected — this browser now stays in sync with that file.',5000);
+    switchView(state.currentUser.type==='admin'?'dashboard':'evaluation');
+  }catch(err){ if(err.name!=='AbortError'){ console.error(err); toast('Could not open file: '+err.message,5000); } }
+}
+async function reconnectDataFile(){
+  try{
+    const rec=await getOne('fileHandle','main');
+    if(!rec || !rec.handle){ toast('No previously connected file found.'); return; }
+    const perm=await rec.handle.requestPermission({mode:'readwrite'});
+    if(perm!=='granted'){ toast('Permission not granted — file stays disconnected.'); return; }
+    const file=await rec.handle.getFile();
+    const data=JSON.parse(await file.text());
+    await adoptPayloadAsSourceOfTruth(data);
+    state.fileHandle=rec.handle;
+    await loadAll();
+    renderFileSyncStatus();
+    renderSidebarFileWidget();
+    toast('Reconnected to your data file.',4000);
+  }catch(err){ console.error(err); toast('Could not reconnect: '+err.message,5000); }
+}
+async function disconnectDataFile(){
+  if(!confirm('Disconnect this file? Your data stays in this browser, but future changes will no longer be written to the file.')) return;
+  await delOne('fileHandle','main');
+  state.fileHandle=null;
+  renderFileSyncStatus();
+  renderSidebarFileWidget();
+  toast('File disconnected — now using local browser storage only.');
+}
+async function writeDataFile(){
+  if(!state.fileHandle || state.fileSyncBusy) return;
+  state.fileSyncBusy=true;
+  try{
+    const perm=await state.fileHandle.queryPermission({mode:'readwrite'});
+    if(perm!=='granted'){ state.fileSyncBusy=false; return; } // needs a manual "Reconnect" click, can't prompt without user gesture
+    const writable=await state.fileHandle.createWritable();
+    await writable.write(JSON.stringify(buildExportPayload(),null,2));
+    await writable.close();
+  }catch(err){ console.error('File sync failed',err); }
+  state.fileSyncBusy=false;
+}
+async function tryRestoreFileHandleOnLoad(){
+  if(!fileApiSupported()) return;
+  try{
+    const rec=await getOne('fileHandle','main');
+    if(!rec || !rec.handle) return;
+    const perm=await rec.handle.queryPermission({mode:'readwrite'});
+    if(perm==='granted'){
+      state.fileHandle=rec.handle;
+    } // else: leave state.fileHandle null; Settings will offer a "Reconnect" button requiring a click
+  }catch(err){ console.error('File handle restore failed',err); }
+}
+function renderFileSyncStatus(){
+  const wrap=document.getElementById('fileSyncStatus');
+  if(!wrap) return;
+  if(!fileApiSupported()){
+    wrap.innerHTML=`<div class="hint" style="color:var(--crimson);">Your current browser doesn't support direct file syncing (Chrome or Edge required). Use Export/Import below as a manual alternative.</div>`;
+  } else if(state.fileHandle){
+    wrap.innerHTML=`<div class="hint" style="color:var(--green);">✓ Connected to <b>${esc(state.fileHandle.name)}</b> — every change is written to this file automatically.</div>
+      <button class="btn outline sm" style="margin-top:8px;" onclick="disconnectDataFile()">Disconnect File</button>`;
+  } else {
+    getOne('fileHandle','main').then(rec=>{
+      if(rec && rec.handle){
+        wrap.innerHTML=`<div class="hint" style="color:var(--gold);">A previously connected file needs permission again after reloading this page.</div>
+          <button class="btn gold sm" style="margin-top:8px;" onclick="reconnectDataFile()">Reconnect to Previous File</button>`;
+      } else {
+        wrap.innerHTML=`<div class="hint">Not connected — data is only stored in this browser right now.</div>`;
+      }
+    }).catch(()=>{ wrap.innerHTML=`<div class="hint">Not connected — data is only stored in this browser right now.</div>`; });
+  }
+}
+
+/* ================= INIT ================= */
+(async function init(){
+  await openDB();
+  await tryRestoreFileHandleOnLoad();
+  if(state.fileHandle){
+    try{
+      const file=await state.fileHandle.getFile();
+      const data=JSON.parse(await file.text());
+      await adoptPayloadAsSourceOfTruth(data);
+    }catch(err){ console.error('Could not read connected file on startup',err); }
+  }
+  await loadAll();
+  const sidebarLogo=document.getElementById('sidebarLogo');
+  if(sidebarLogo && state.settings.useAtmeLogo===false){ sidebarLogo.style.display='none'; }
+  // App stays behind the login gate until doAdminLogin()/doFacultyLogin() succeeds.
+})();
+</script>
+</body>
+</html>

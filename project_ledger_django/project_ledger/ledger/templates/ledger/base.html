@@ -1,0 +1,87 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Project Ledger{% endblock %} — CSE Project Evaluation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#16233F; --navy-deep:#0D1626; --slate:#26385C; --gold:#A9792C; --gold-light:#C9A25C;
+  --paper:#F7F5EF; --panel:#FFFFFF; --line:#E1DACB; --line-soft:#EDE8DB; --ink:#1C1F26; --muted:#5E6675;
+  --crimson:#8B2635; --crimson-light:#fbeceb; --green:#2F6B4F; --green-light:#eaf3ee;
+  --font-display:'Libre Baskerville',Georgia,serif; --font-body:'IBM Plex Sans',sans-serif; --font-mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:var(--font-body);background:var(--paper);color:var(--ink);}
+#app{display:grid;grid-template-columns:230px 1fr;min-height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--navy) 0%,var(--navy-deep) 100%);color:#EDEFF4;padding:26px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;}
+.brand{display:flex;align-items:center;gap:10px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:18px;}
+.brand img{width:36px;height:36px;object-fit:contain;background:#fff;border-radius:5px;}
+.brand .t1{font-family:var(--font-display);font-size:16px;}
+.brand .t2{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--gold-light);}
+nav.navlist{display:flex;flex-direction:column;gap:3px;flex:1;}
+.navitem{padding:10px;border-radius:6px;color:#C9D0DE;font-size:13.5px;font-weight:500;text-decoration:none;}
+.navitem:hover{background:rgba(255,255,255,.06);color:#fff;}
+.navitem.active{background:rgba(201,162,92,.14);color:#fff;}
+.user-badge{background:rgba(255,255,255,.08);border-radius:7px;padding:9px 10px;font-size:11.5px;margin-top:14px;}
+.user-badge b{display:block;color:#fff;font-size:12.5px;}
+.logout-link{display:block;margin-top:8px;text-align:left;background:transparent;border:1px solid rgba(255,255,255,.18);color:#C9D0DE;padding:8px 10px;border-radius:6px;font-size:12.5px;text-decoration:none;}
+main.content{padding:30px 38px 60px;max-width:1180px;}
+.page-header{margin-bottom:20px;}
+.page-header h1{font-family:var(--font-display);font-size:24px;margin:0 0 4px;color:var(--navy-deep);}
+.page-header p{margin:0;color:var(--muted);font-size:13.5px;}
+.panel{background:var(--panel);border:1px solid var(--line-soft);border-radius:8px;padding:20px;margin-bottom:18px;box-shadow:0 1px 3px rgba(13,22,38,.06);}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:6px;border:1px solid transparent;font-size:13px;font-weight:600;background:var(--navy);color:#fff;text-decoration:none;cursor:pointer;}
+.btn.gold{background:var(--gold);} .btn.outline{background:transparent;border:1px solid var(--line);color:var(--navy-deep);}
+.btn.danger{background:transparent;border:1px solid var(--crimson);color:var(--crimson);}
+table.data{width:100%;border-collapse:collapse;font-size:13px;background:#fff;}
+table.data th{background:var(--navy);color:#fff;padding:9px 10px;font-size:11px;text-transform:uppercase;text-align:left;}
+table.data td{padding:8px 10px;border-bottom:1px solid var(--line-soft);}
+.tag{font-size:10.5px;padding:2px 8px;border-radius:20px;font-weight:600;}
+.tag.guide{background:var(--green-light);color:var(--green);} .tag.evaluator{background:#eef1fb;color:#33468f;}
+.tag.frozen{background:var(--crimson-light);color:var(--crimson);}
+.messages{list-style:none;padding:0;margin:0 0 16px;}
+.messages li{padding:10px 14px;border-radius:6px;margin-bottom:8px;font-size:13px;}
+.messages li.success{background:var(--green-light);color:var(--green);}
+.messages li.error{background:var(--crimson-light);color:var(--crimson);}
+input,select,textarea{font-family:var(--font-body);padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:13.5px;}
+label{font-size:12px;font-weight:600;color:var(--navy-deep);display:block;margin-bottom:5px;}
+.field{margin-bottom:14px;}
+@media print{.sidebar,.no-print{display:none !important;} main.content{padding:0;max-width:100%;}}
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar no-print">
+    <div class="brand">
+      {% if college_settings.use_atme_logo|default:True %}
+      <img src="{{ college_settings.logo_url|default:'https://atme.edu.in/__l5e/assets-v1/ae1f959a-c0e6-46b5-9744-72955ac557f9/atme-logo.png' }}" alt="College logo" onerror="this.style.display='none'">
+      {% endif %}
+      <div><div class="t1">Project Ledger</div><div class="t2">{{ college_settings.dept_name|default:"Dept. of CSE" }}</div></div>
+    </div>
+    <nav class="navlist">
+      <a class="navitem {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a>
+      <a class="navitem {% if 'reports' in request.path %}active{% endif %}" href="{% url 'reports_home' %}">Reports</a>
+      {% if user.is_staff %}<a class="navitem" href="/admin/">Faculty / Batches (Admin)</a>{% endif %}
+      <a class="navitem" href="{% url 'password_change' %}">Change Password</a>
+    </nav>
+    {% if user.is_authenticated %}
+    <div class="user-badge"><b>{{ user.get_full_name|default:user.username }}</b>{% if user.is_staff %}Administrator{% else %}Faculty{% endif %}</div>
+    <a class="logout-link" href="{% url 'logout' %}">↩ Sign Out</a>
+    {% endif %}
+  </aside>
+  <main class="content">
+    {% if messages %}
+    <ul class="messages">
+      {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

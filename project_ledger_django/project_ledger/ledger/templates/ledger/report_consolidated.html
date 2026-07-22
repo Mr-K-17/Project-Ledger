@@ -1,0 +1,65 @@
+{% extends "ledger/base.html" %}
+{% block title %}Consolidated Report{% endblock %}
+{% block content %}
+<div class="page-header no-print">
+  <h1>Consolidated Report</h1>
+  <p>{{ batch.batch_code }} — {{ batch.project_title }}</p>
+</div>
+
+<div class="panel no-print">
+  <form method="get" style="display:flex;gap:14px;align-items:flex-end;">
+    <div class="field" style="margin-bottom:0;">
+      <label>Review Stage</label>
+      <select name="review_name" onchange="this.form.submit()">
+        {% for r in reviews_available %}
+        <option value="{{ r }}" {% if r == review_name %}selected{% endif %}>{{ r }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+  <button class="btn outline" style="margin-top:12px;" onclick="window.print()">Print / Save as PDF</button>
+</div>
+
+<div class="panel" id="reportPreview" style="max-width:900px;">
+  <div style="display:flex;align-items:center;gap:16px;border-bottom:3px solid var(--navy);padding-bottom:14px;margin-bottom:18px;">
+    {% if settings.use_atme_logo %}<img src="{{ settings.logo_url }}" style="width:52px;height:52px;object-fit:contain;" alt="logo">{% endif %}
+    <div><div style="font-family:var(--font-display);font-size:20px;color:var(--navy-deep);">{{ settings.college_name }}</div>
+    <div style="font-size:12px;color:var(--muted);">{{ settings.dept_name }} · Academic Year {{ settings.academic_year }}</div></div>
+  </div>
+  <h2 style="text-align:center;font-family:var(--font-display);text-transform:uppercase;">Consolidated Evaluation Report</h2>
+  <p style="text-align:center;color:var(--muted);margin-top:-8px;">{{ review_name }}{% if batch.course_code %} · {{ batch.course_code }}{% endif %}</p>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;font-size:12.5px;background:var(--paper);border:1px solid var(--line-soft);border-radius:6px;padding:12px 16px;margin-bottom:18px;">
+    <div><b>Batch Code:</b> {{ batch.batch_code }}</div><div><b>Domain:</b> {{ batch.domain }}</div>
+    <div><b>Project Title:</b> {{ batch.project_title }}</div><div><b>Guide:</b> {{ batch.guide.name|default:"—" }}</div>
+    <div><b>Evaluator 1:</b> {{ eval1_name }}</div><div><b>Evaluator 2:</b> {{ eval2_name }}</div>
+  </div>
+
+  <table class="data" style="text-align:center;">
+    <thead><tr><th>Sl.No</th><th>USN</th><th style="text-align:left;">Student Name</th><th>Evaluator 1<br>({{ criteria_total }})</th><th>Evaluator 2<br>({{ criteria_total }})</th><th>Guide<br>({{ criteria_total }})</th><th>Average<br>({{ criteria_total }})</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ forloop.counter }}</td><td>{{ row.student.usn }}</td><td style="text-align:left;">{{ row.student.name }}</td>
+        <td>{{ row.t1|default:"—" }}</td><td>{{ row.t2|default:"—" }}</td><td>{{ row.tg|default:"—" }}</td>
+        <td style="font-weight:700;">{{ row.avg|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p style="font-size:11px;color:var(--muted);margin-top:10px;">
+    Report generated on {% now "N j, Y" %}{% if batch.frozen %} · <b style="color:var(--crimson);">FINAL — marks frozen</b>{% endif %}
+  </p>
+
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:38px;font-size:11.5px;text-align:center;">
+    <div style="border-top:1px solid var(--ink);padding-top:6px;">{{ batch.guide.name|default:"—" }}<br><span style="font-weight:400;">Guide</span></div>
+    <div style="border-top:1px solid var(--ink);padding-top:6px;">{{ eval1_name }}<br><span style="font-weight:400;">Evaluator 1</span></div>
+    <div style="border-top:1px solid var(--ink);padding-top:6px;">{{ eval2_name }}<br><span style="font-weight:400;">Evaluator 2</span></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:34px;font-size:12px;">
+    <div><b>{{ settings.coordinator1|default:"Project Coordinator" }}</b>{% if settings.coordinator2 %}<br><b>{{ settings.coordinator2 }}</b>{% endif %}<br><span style="color:var(--muted);">Project Coordinator(s)</span></div>
+    <div style="text-align:right;"><b>{{ settings.hod|default:"HOD" }}</b><br><span style="color:var(--muted);">Head of Department</span></div>
+  </div>
+</div>
+{% endblock %}

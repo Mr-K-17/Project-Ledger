@@ -1,0 +1,60 @@
+{% extends "ledger/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Dashboard</h1>
+  <p>{% if is_admin %}Overview of all project batches.{% else %}Batches you're assigned to as Guide or Evaluator.{% endif %}</p>
+</div>
+
+{% if is_admin %}
+  <div class="panel">
+    <h3 style="font-family:var(--font-display);margin-top:0;">All Project Batches</h3>
+    {% if batches %}
+    <table class="data">
+      <thead><tr><th>Batch Code</th><th>Project Title</th><th>Students</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for b in batches %}
+        <tr>
+          <td>{{ b.batch_code }}</td>
+          <td>{{ b.project_title }}</td>
+          <td>{{ b.students.count }}</td>
+          <td>{% if b.frozen %}<span class="tag frozen">🔒 Frozen</span>{% else %}<span class="tag guide">Open</span>{% endif %}</td>
+          <td><a class="btn outline" style="padding:5px 10px;font-size:12px;" href="{% url 'evaluation_sheet' b.id %}">Evaluate</a>
+              <a class="btn outline" style="padding:5px 10px;font-size:12px;" href="{% url 'reports_home' %}">Reports</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p>No batches yet — add faculty and batches from the <a href="/admin/">Admin panel</a>.</p>
+    {% endif %}
+    <p style="margin-top:14px;"><a class="btn gold" href="/admin/ledger/batch/add/">+ Add Batch</a>
+       <a class="btn outline" href="/admin/ledger/facultyprofile/add/">+ Add Faculty</a></p>
+  </div>
+{% else %}
+  <div class="panel">
+    {% if assignments %}
+    <table class="data">
+      <thead><tr><th>Batch Code</th><th>Project Title</th><th>Your Role(s)</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for a in assignments %}
+        <tr>
+          <td>{{ a.batch.batch_code }}</td>
+          <td>{{ a.batch.project_title }}</td>
+          <td>
+            {% for r in a.roles %}
+              {% if r == 'guide' %}<span class="tag guide">Guide</span>{% else %}<span class="tag evaluator">{{ r }}</span>{% endif %}
+            {% endfor %}
+          </td>
+          <td>{% if a.batch.frozen %}<span class="tag frozen">🔒 Frozen</span>{% else %}<span class="tag guide">Open</span>{% endif %}</td>
+          <td><a class="btn gold" style="padding:5px 10px;font-size:12px;" href="{% url 'evaluation_sheet' a.batch.id %}">Evaluate</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p>You haven't been assigned to any batch yet as Guide or Evaluator. Contact your coordinator.</p>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}
