@@ -9,6 +9,7 @@ services:
     name: project-ledger
     runtime: python
     plan: free
+    rootDir: project_ledger_django/project_ledger
     buildCommand: "./build.sh"
     startCommand: "gunicorn config.wsgi:application"
     envVars:
